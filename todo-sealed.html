@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>封存待办 · 只有你能看</title>
+<style>
+  :root{
+    --ink:#2b2b2b; --sub:#8a8a8a; --line:#e6e2db; --bg:#faf8f4; --card:#fff;
+    --accent:#7a6a55; --danger:#a33; --warn:#8a5a1a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Songti SC","SimSun",Georgia,serif;
+    display:flex; justify-content:center; padding:22px 14px 80px;
+  }
+  .wrap{width:100%; max-width:680px}
+  h1{font-size:22px; font-weight:normal; letter-spacing:2px; margin:0 0 6px}
+  .sub{color:var(--sub); font-size:13px; margin-bottom:18px; line-height:1.8}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:4px;
+    padding:18px; margin-bottom:14px;
+  }
+  label{display:block; font-size:13px; color:var(--sub); margin-bottom:6px}
+  input[type=password], input[type=text], input[type=date], input[type=time]{
+    border:1px solid var(--line); border-radius:3px; padding:9px 11px;
+    font-size:14px; font-family:inherit; color:var(--ink); background:#fff; outline:none;
+    width:100%;
+  }
+  input:focus{border-color:var(--accent)}
+  .row{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center}
+  .row > .grow{flex:1; min-width:150px}
+  button{
+    border:1px solid var(--accent); background:var(--accent); color:#fff;
+    padding:9px 16px; font-size:14px; border-radius:3px; cursor:pointer;
+    font-family:inherit; letter-spacing:1px;
+  }
+  button.ghost{background:#fff; color:var(--accent)}
+  button.tiny{padding:6px 12px; font-size:13px}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  .hint{font-size:12px; color:var(--sub); margin-top:8px; line-height:1.8}
+  .status{font-size:13px; color:var(--accent); margin-top:10px; min-height:20px; line-height:1.7}
+  .duebar{
+    background:#fff4e5; border:1px solid #f2d3a0; color:var(--warn);
+    border-radius:4px; padding:11px 13px; font-size:13px; line-height:1.9;
+    margin-bottom:14px;
+  }
+  .duebar b{color:#7a4a12}
+  .item{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    padding:12px 0; border-bottom:1px dashed var(--line);
+  }
+  .item:last-child{border-bottom:none}
+  .item .main{flex:1; min-width:0}
+  .item .titleline{font-size:15px; margin-bottom:5px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap}
+  .item .titleline.done{text-decoration:line-through; color:var(--sub)}
+  .tag{
+    font-size:11px; color:var(--accent); border:1px solid var(--line);
+    border-radius:10px; padding:1px 8px; white-space:nowrap;
+  }
+  .when{font-size:12px; color:var(--sub)}
+  .when.over{color:var(--danger); font-weight:bold}
+  .when.today{color:var(--warn); font-weight:bold}
+  .when.soon{color:var(--accent)}
+  .mytip{font-size:12px; color:var(--sub); margin-top:4px; line-height:1.7}
+  .ops{white-space:nowrap}
+  .link{color:var(--accent); cursor:pointer; font-size:13px; text-decoration:underline}
+  .danger{color:var(--danger)}
+  .empty{color:var(--sub); font-size:13px; padding:14px 0}
+  .filter{display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap}
+  .filter button{
+    background:#fff; color:var(--sub); border-color:var(--line);
+    padding:5px 12px; font-size:12px;
+  }
+  .filter button.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .notice{
+    font-size:12px; color:var(--sub); line-height:1.8;
+    border-left:2px solid var(--accent); padding-left:10px; margin-bottom:16px;
+  }
+</style>
+<script>
+window.addEventListener("error", function(ev){
+  try{
+    var bar = document.getElementById("errbar");
+    if(!bar) return;
+    bar.style.display = "block";
+    bar.textContent = "页面出错了：" + (ev.message || ev.error) + (ev.lineno ? "（第 " + ev.lineno + " 行）" : "");
+  }catch(e){}
+});
+window.addEventListener("unhandledrejection", function(ev){
+  try{
+    var bar = document.getElementById("errbar");
+    if(!bar) return;
+    bar.style.display = "block";
+    bar.textContent = "操作失败：" + ((ev.reason && ev.reason.message) || ev.reason);
+  }catch(e){}
+});
+</script>
+</head>
+<body>
+<div id="errbar" style="display:none;position:sticky;top:0;z-index:99;background:#fdecec;color:#a33;border:1px solid #f0c0c0;border-radius:4px;padding:10px 12px;font-size:13px;margin-bottom:12px"></div>
+<div class="wrap">
+  <h1>封 存 待 办</h1>
+  <div class="sub">
+    只有你的密码能打开这里。<br>
+    没解锁时，连"要做什么"都看不见，只知道有几件。
+  </div>
+
+  <div class="notice">
+    比「待办」多一层保护：标题、话题、提示全部加密。<br>
+    如果只是日常任务，用<a href="./todo.html" style="color:var(--accent)">待办</a>更省事（不用每次输密码）。
+  </div>
+
+  <div class="card">
+    <label>密码（至少 6 位，自己记住）</label>
+    <input id="pwd" type="password" placeholder="••••••" autocomplete="off">
+    <div id="pwd2Wrap" style="display:none;margin-top:10px">
+      <label>再输一次（确认没打错）</label>
+      <input id="pwd2" type="password" placeholder="••••••" autocomplete="off">
+    </div>
+    <div class="row">
+      <button id="unlock">解锁</button>
+      <button id="lock" class="ghost" disabled>锁上</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="hint">忘记密码就打不开了，没有任何找回方式。建议把密码发到你自己的微信或备忘录。</div>
+  </div>
+
+  <div class="duebar" id="dueBar" style="display:none"></div>
+
+  <div class="card" id="addCard" style="display:none">
+    <label>加一件事</label>
+    <div class="row" style="margin-top:0">
+      <input id="tTitle" class="grow" type="text" placeholder="要做什么（如：交实验报告）" maxlength="40">
+    </div>
+    <div class="row">
+      <input id="tDate" type="date" style="flex:1;min-width:130px">
+      <input id="tTime" type="time" style="flex:1;min-width:110px">
+    </div>
+    <div class="row">
+      <input id="tTopic" class="grow" type="text" placeholder="和什么有关（如：奖学金）" maxlength="16">
+    </div>
+    <div class="row">
+      <input id="tHint" class="grow" type="text" placeholder="给自己的提示（可留空，留空会自动给一句）" maxlength="60">
+    </div>
+    <div class="row">
+      <button id="addBtn">添 加</button>
+      <span class="hint" style="margin:0">加完可以接着加，表单会留着</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="filter" id="filter">
+      <button data-f="todo" class="on">未完成</button>
+      <button data-f="all">全部</button>
+      <button data-f="done">已完成</button>
+    </div>
+    <div id="list"><div class="empty">还没有待办。</div></div>
+    <div class="hint">
+      ⚠️ 数据在这台设备的浏览器里，<b>换手机、清缓存前请先导出备份</b>。备份是加密的，没有密码打不开。
+      <span class="link" id="exportBtn" style="margin-left:8px">导出备份</span>
+      <span class="link" id="importBtn" style="margin-left:8px">导入备份</span>
+      <input id="importFile" type="file" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+
+  <div class="sub" style="text-align:center;font-size:11px;margin-top:6px">
+    v1 · 待办加密 · 精确到分钟
+  </div>
+</div>
+
+<script>
+const TODO_KEY = "sealed_todos_v2";
+const SALT_KEY = "sealed_todo2_salt_v1";
+let sessionPwd = null;
+let keyCache = null;
+let cache = {};            // id -> {title, topic, hint}
+let filterMode = "todo";
+
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function b64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function unb64(s){ return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function hex(buf){ return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join(""); }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+  ));
+}
+function pad(n){ return String(n).padStart(2, "0"); }
+function newSalt(){ return crypto.getRandomValues(new Uint8Array(16)); }
+
+function getSalt(){
+  try{
+    const s = localStorage.getItem(SALT_KEY);
+    if(s){
+      const a = unb64(s);
+      if(a && a.length >= 8) return a;
+    }
+  }catch(e){}
+  const salt = newSalt();
+  try{ localStorage.setItem(SALT_KEY, b64(salt)); }catch(e){}
+  return salt;
+}
+async function deriveKey(password, saltBytes){
+  const salt = saltBytes || getSalt();
+  const base = await crypto.subtle.importKey(
+    "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    { name:"PBKDF2", salt, iterations:200000, hash:"SHA-256" },
+    base, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]
+  );
+}
+async function cryptoReady(){
+  if(!crypto || !crypto.subtle) throw new Error("这个浏览器没有加密 API");
+  await crypto.subtle.digest("SHA-256", new Uint8Array([1,2,3]));
+  await deriveKey("__probe__", newSalt());
+}
+async function getKey(){
+  if(!sessionPwd) throw new Error("请先解锁");
+  if(!keyCache) keyCache = await deriveKey(sessionPwd, getSalt());
+  return keyCache;
+}
+
+/* ---------- 时间 ---------- */
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function dueStamp(t){ return new Date(t.due + "T" + (t.time || "23:59") + ":00"); }
+function humanLeft(t){
+  const diff = dueStamp(t) - new Date();
+  const abs = Math.abs(diff);
+  const mins = Math.round(abs / 60000);
+  const hours = Math.round(abs / 3600000);
+  const days = Math.round(abs / 86400000);
+  let span;
+  if(mins < 60) span = mins + " 分钟";
+  else if(hours < 24) span = hours + " 小时";
+  else span = days + " 天";
+  return { diff, span };
+}
+function dayGapOf(t){
+  return Math.round(
+    (new Date(t.due + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000
+  );
+}
+function whenInfo(t){
+  const { diff, span } = humanLeft(t);
+  const tm = t.time ? " " + t.time : "";
+  if(diff < 0) return { text: "已过期 " + span + "（" + t.due + tm + "）", cls: "over" };
+  const gap = dayGapOf(t);
+  if(gap === 0) return { text: "今天" + tm + " · 还有 " + span, cls: "today" };
+  if(gap === 1) return { text: "明天" + tm + " · 还有 " + span, cls: "soon" };
+  if(gap <= 3) return { text: gap + " 天后（" + t.due + tm + "）· 还有 " + span, cls: "soon" };
+  return { text: t.due + tm + " · 还有 " + span, cls: "" };
+}
+function autoHint(t){
+  const { diff, span } = humanLeft(t);
+  if(diff < 0) return "已经过期了，先处理掉，或者删掉换新的。";
+  const gap = dayGapOf(t);
+  if(gap === 0) return "今天就要办，别再往后推了。";
+  if(gap === 1) return "明天到期，今天可以先准备材料。";
+  if(gap <= 3) return "还有 " + gap + " 天，可以排一下先后。";
+  return "还有 " + span + "，先记着，不急。";
+}
+
+/* ---------- 数据 ---------- */
+function loadTodos(){
+  try{ return JSON.parse(localStorage.getItem(TODO_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function saveTodos(list){
+  localStorage.setItem(TODO_KEY, JSON.stringify(list));
+}
+function sortTodos(list){
+  return list.slice().sort((a, b) => dueStamp(a) - dueStamp(b));
+}
+
+async function addTodo(){
+  const title = $("tTitle").value.trim();
+  if(!title){ $("status").textContent = "写一下要做什么。"; return; }
+  if(!sessionPwd){ $("status").textContent = "请先解锁。"; return; }
+  try{
+    const key = await getKey();
+    const payload = JSON.stringify({
+      title,
+      topic: $("tTopic").value.trim(),
+      hint: $("tHint").value.trim()
+    });
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, enc.encode(payload));
+
+    const list = loadTodos();
+    const id = hex(crypto.getRandomValues(new Uint8Array(6)));
+    list.push({
+      id,
+      due: $("tDate").value || todayStr(),
+      time: $("tTime").value || "",
+      done: false,
+      iv: b64(iv),
+      ct: b64(ct)
+    });
+    saveTodos(sortTodos(list));
+    cache[id] = JSON.parse(payload);
+
+    $("tTitle").value = "";
+    $("tHint").value = "";
+    $("tTitle").focus();
+    await render();
+    $("status").textContent = "加好了（已加密）。";
+  }catch(e){
+    $("status").textContent = "添加失败：" + (e.message || e);
+  }
+}
+
+async function toggleTodo(id, done){
+  const list = loadTodos();
+  const t = list.find(x => x.id === id);
+  if(!t) return;
+  t.done = done;
+  saveTodos(list);
+  await render();
+}
+
+async function deleteTodo(id){
+  if(!confirm("删掉这条？")) return;
+  saveTodos(loadTodos().filter(x => x.id !== id));
+  delete cache[id];
+  await render();
+}
+
+async function ensureDecrypted(list){
+  if(!sessionPwd) return;
+  let key;
+  try{ key = await getKey(); }catch(e){ return; }
+  for(const t of list){
+    if(cache[t.id] !== undefined) continue;
+    try{
+      const pt = await crypto.subtle.decrypt(
+        { name:"AES-GCM", iv:unb64(t.iv) }, key, unb64(t.ct)
+      );
+      const txt = dec.decode(pt);
+      let obj;
+      try{
+        obj = JSON.parse(txt);
+        if(typeof obj === "string") obj = { title: obj, topic: "", hint: "" };
+      }catch(e){
+        obj = { title: txt, topic: "", hint: "" };
+      }
+      cache[t.id] = { title: obj.title || "", topic: obj.topic || "", hint: obj.hint || "" };
+    }catch(e){
+      cache[t.id] = { title: "（这条解不开）", topic: "", hint: "" };
+    }
+  }
+}
+
+/* ---------- 渲染 ---------- */
+async function render(){
+  const all = sortTodos(loadTodos());
+  const locked = !sessionPwd;
+  $("addCard").style.display = locked ? "none" : "block";
+
+  const urgent = all.filter(t => !t.done && humanLeft(t).diff <= 0);
+  const bar = $("dueBar");
+  if(urgent.length){
+    bar.style.display = "block";
+    if(locked){
+      bar.innerHTML = "📌 你有 <b>" + urgent.length + "</b> 件今天到期或已过期的事（解锁后可见）";
+    }else{
+      await ensureDecrypted(urgent);
+      const lines = urgent.slice(0, 5).map(t => {
+        const m = cache[t.id] || {};
+        const w = whenInfo(t);
+        return "· " + escapeHtml(m.title || "") + "　<span style='font-size:12px'>" + w.text + "</span>";
+      });
+      bar.innerHTML = "📌 <b>今天要处理</b><br>" + lines.join("<br>") +
+        (urgent.length > 5 ? "<br>… 还有 " + (urgent.length - 5) + " 件" : "");
+    }
+  }else{
+    bar.style.display = "none";
+  }
+
+  let list = all;
+  if(filterMode === "todo") list = all.filter(t => !t.done);
+  if(filterMode === "done") list = all.filter(t => t.done);
+
+  const box = $("list");
+  if(!list.length){
+    box.innerHTML = '<div class="empty">' +
+      (all.length ? "这个分类里没有。" : "还没有待办。") + "</div>";
+    return;
+  }
+  if(locked){
+    box.innerHTML = '<div class="empty">🔒 共 ' + all.length + " 条待办，解锁后可见。</div>";
+    return;
+  }
+
+  await ensureDecrypted(list);
+
+  box.innerHTML = list.map(t => {
+    const m = cache[t.id] || {};
+    const w = whenInfo(t);
+    const hint = m.hint || autoHint(t);
+    return `
+    <div class="item">
+      <span class="main">
+        <span class="titleline ${t.done ? "done" : ""}">
+          <input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""}>
+          <span>${escapeHtml(m.title || "")}</span>
+          ${m.topic ? '<span class="tag">' + escapeHtml(m.topic) + "</span>" : ""}
+        </span>
+        <span class="when ${w.cls}">${w.text}</span>
+        <div class="mytip">${escapeHtml(hint)}</div>
+      </span>
+      <span class="ops"><span class="link danger" data-del="${t.id}">删除</span></span>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- 备份 ---------- */
+async function exportBackup(){
+  const data = loadTodos();
+  if(!data.length){ $("status").textContent = "还没有内容可导出。"; return; }
+  const payload = {
+    app: "sealed-todo",
+    version: 1,
+    exported_at: new Date().toISOString(),
+    salt: localStorage.getItem(SALT_KEY) || "",
+    todos: data
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "封存待办_备份_" + todayStr() + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  $("status").textContent = "备份已导出（加密的）。";
+}
+
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try{ data = JSON.parse(reader.result); }
+    catch(e){ $("status").textContent = "这个文件不是有效的备份。"; return; }
+    const incoming = Array.isArray(data) ? data : (data.todos || []);
+    if(!Array.isArray(incoming)){ $("status").textContent = "文件里没有待办。"; return; }
+    const cur = loadTodos();
+    const ids = new Set(cur.map(x => x.id));
+    let added = 0;
+    for(const t of incoming){
+      if(!t || !t.id || ids.has(t.id)) continue;
+      if(!t.salt && data.salt) t.salt = data.salt;
+      cur.push(t); ids.add(t.id); added++;
+    }
+    if(data.salt && !localStorage.getItem(SALT_KEY)){
+      localStorage.setItem(SALT_KEY, data.salt);
+    }
+    saveTodos(sortTodos(cur));
+    cache = {};
+    render();
+    $("status").textContent = "导入了 " + added + " 条（用同一个密码才能打开）。";
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+/* ---------- 事件 ---------- */
+$("unlock").onclick = async () => {
+  try{
+    const pwd = $("pwd").value;
+    if(pwd.length < 6){ $("status").textContent = "密码至少 6 位。"; return; }
+
+    const needConfirm = $("pwd2Wrap").style.display !== "none";
+    if(needConfirm){
+      if(!$("pwd2").value){ $("status").textContent = "请在下面再输一次同样的密码。"; return; }
+      if($("pwd2").value !== pwd){
+        $("status").textContent = "两次输入不一致，再试一次。";
+        $("pwd2").value = "";
+        return;
+      }
+    }
+
+    $("status").textContent = "正在开锁…";
+    await cryptoReady();
+    sessionPwd = pwd;
+    keyCache = null;
+    cache = {};
+
+    $("pwd").value = "";
+    $("pwd2").value = "";
+    $("pwd2Wrap").style.display = "none";
+    $("unlock").disabled = true;
+    $("lock").disabled = false;
+    $("pwd").disabled = true;
+    $("pwd2").disabled = true;
+
+    await render();
+    $("status").textContent = needConfirm
+      ? "密码设好了。记住它——忘了就再也打不开。"
+      : "已解锁。";
+  }catch(e){
+    $("status").textContent = "打不开：" + (e.message || e);
+  }
+};
+
+$("lock").onclick = async () => {
+  sessionPwd = null;
+  keyCache = null;
+  cache = {};
+  $("unlock").disabled = false;
+  $("lock").disabled = true;
+  $("pwd").disabled = false;
+  $("pwd2").disabled = false;
+  $("pwd2Wrap").style.display = loadTodos().length ? "none" : "block";
+  await render();
+  $("status").textContent = "已锁上，内容都藏起来了。";
+};
+
+$("addBtn").onclick = async () => {
+  $("addBtn").disabled = true;
+  try{ await addTodo(); }
+  finally{ $("addBtn").disabled = false; }
+};
+$("tTitle").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); $("addBtn").click(); }
+});
+$("tHint").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); $("addBtn").click(); }
+});
+$("filter").addEventListener("click", async e => {
+  const f = e.target.getAttribute("data-f");
+  if(!f) return;
+  filterMode = f;
+  Array.from($("filter").children).forEach(b => {
+    b.classList.toggle("on", b.getAttribute("data-f") === f);
+  });
+  await render();
+});
+$("list").addEventListener("click", async e => {
+  const del = e.target.getAttribute("data-del");
+  if(del) await deleteTodo(del);
+});
+$("list").addEventListener("change", async e => {
+  const done = e.target.getAttribute("data-done");
+  if(done) await toggleTodo(done, e.target.checked);
+});
+$("exportBtn").onclick = exportBackup;
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = e => {
+  const f = e.target.files[0];
+  if(f) importBackup(f);
+  e.target.value = "";
+};
+
+/* 初始化 */
+$("tDate").value = todayStr();
+if(!loadTodos().length){
+  $("pwd2Wrap").style.display = "block";
+  $("unlock").textContent = "设置密码并解锁";
+}
+render();
+setInterval(() => { if(sessionPwd) render(); }, 60000);
+</script>
+</body>
+</html>
