@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待办</title>
+<style>
+  :root{
+    --ink:#2b2b2b; --sub:#8a8a8a; --line:#e6e2db; --bg:#faf8f4; --card:#fff;
+    --accent:#7a6a55; --danger:#a33; --warn:#8a5a1a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Songti SC","SimSun",Georgia,serif;
+    display:flex; justify-content:center; padding:20px 14px 60px;
+  }
+  .wrap{width:100%; max-width:600px}
+  h1{font-size:21px; font-weight:normal; letter-spacing:2px; margin:0 0 4px}
+  .lead{color:var(--sub); font-size:13px; margin-bottom:16px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:4px;
+    padding:16px; margin-bottom:12px;
+  }
+  input[type=text], input[type=date], input[type=time]{
+    border:1px solid var(--line); border-radius:3px; padding:9px 11px;
+    font-size:15px; font-family:inherit; color:var(--ink); background:#fff; outline:none;
+    width:100%;
+  }
+  input:focus{border-color:var(--accent)}
+  .row{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center}
+  .row > .grow{flex:1; min-width:140px}
+  button{
+    border:1px solid var(--accent); background:var(--accent); color:#fff;
+    padding:9px 16px; font-size:14px; border-radius:3px; cursor:pointer;
+    font-family:inherit; letter-spacing:1px;
+  }
+  button.ghost{background:#fff; color:var(--accent)}
+  button.block{width:100%; margin-top:10px}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  .hint{font-size:12px; color:var(--sub); margin-top:8px; line-height:1.8}
+  .status{font-size:13px; color:var(--accent); margin-top:8px; min-height:18px}
+  .duebar{
+    background:#fff4e5; border:1px solid #f2d3a0; color:var(--warn);
+    border-radius:4px; padding:11px 13px; font-size:13px; line-height:1.9;
+    margin-bottom:12px;
+  }
+  .duebar b{color:#7a4a12}
+  .item{
+    display:flex; gap:10px; align-items:flex-start;
+    padding:11px 0; border-bottom:1px dashed var(--line);
+  }
+  .item:last-child{border-bottom:none}
+  .item .box{flex:0 0 auto; padding-top:3px}
+  .item .main{flex:1; min-width:0}
+  .item .t{font-size:15px; line-height:1.5}
+  .item .t.done{text-decoration:line-through; color:var(--sub)}
+  .when{font-size:12px; color:var(--sub); margin-top:2px}
+  .when.over{color:var(--danger); font-weight:bold}
+  .when.today{color:var(--warn); font-weight:bold}
+  .when.soon{color:var(--accent)}
+  .tip{font-size:12px; color:var(--sub); margin-top:3px}
+  .tag{font-size:11px; color:var(--accent); border:1px solid var(--line); border-radius:10px; padding:0 7px; margin-left:6px}
+  .tools{flex:0 0 auto; display:flex; gap:10px; padding-top:2px}
+  .ico{color:var(--accent); cursor:pointer; font-size:13px}
+  .ico.del{color:var(--danger)}
+  .empty{color:var(--sub); font-size:13px; padding:12px 0}
+  .filters{display:flex; gap:6px; margin-bottom:8px}
+  .filters span{
+    font-size:12px; color:var(--sub); border:1px solid var(--line);
+    border-radius:12px; padding:3px 10px; cursor:pointer;
+  }
+  .filters span.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+  details{margin-top:10px}
+  summary{font-size:12px; color:var(--sub); cursor:pointer; outline:none}
+  details .hint{margin-top:8px}
+  .filehide{display:none}
+</style>
+<script>
+window.addEventListener("error", function(ev){
+  try{
+    var bar = document.getElementById("errbar");
+    if(!bar) return;
+    bar.style.display = "block";
+    bar.textContent = "页面出错了：" + (ev.message || ev.error) + (ev.lineno ? "（第 " + ev.lineno + " 行）" : "");
+  }catch(e){}
+});
+</script>
+</head>
+<body>
+<div id="wxTip" style="display:none;position:sticky;top:0;z-index:100;background:#FFF4E5;border:1px solid #F2D3A0;border-radius:4px;padding:14px 14px 16px;margin:0 0 12px;color:#8A5A1A;font-size:13px;line-height:1.9">
+  <div style="font-size:15px;font-weight:bold;margin-bottom:6px">⚠️ 请用浏览器打开</div>
+  在微信里写的内容<b>可能保存不下来</b>，写了半天会白写。<br>
+  点右上角的 <b style="font-size:16px">···</b> → 选「<b>在浏览器打开</b>」，再写。
+  <div style="text-align:right;font-size:22px;line-height:1;margin-top:4px">↗</div>
+</div>
+<div id="errbar" style="display:none;position:sticky;top:0;z-index:99;background:#fdecec;color:#a33;border:1px solid #f0c0c0;border-radius:4px;padding:10px 12px;font-size:13px;margin-bottom:10px"></div>
+<div class="wrap">
+  <h1>待 办</h1>
+  <div class="lead">写下要做的事，标个时间。打开就看到哪天到期。</div>
+
+  <div class="duebar" id="dueBar" style="display:none"></div>
+
+  <div class="card">
+    <input id="tTitle" type="text" placeholder="要做什么（如：交实验报告）" maxlength="40">
+    <div class="row">
+      <input id="tDate" type="date" style="flex:1;min-width:130px">
+      <input id="tTime" type="time" style="flex:1;min-width:110px">
+    </div>
+    <div class="row">
+      <button id="addBtn">添 加</button>
+      <span class="hint" style="margin:0">回车也能加</span>
+    </div>
+    <details>
+      <summary>更多选项（和什么有关、给自己一句提示）</summary>
+      <div class="row">
+        <input id="tTopic" class="grow" type="text" placeholder="和什么有关（如：奖学金）" maxlength="16">
+      </div>
+      <div class="row">
+        <input id="tHint" class="grow" type="text" placeholder="给自己的提示（留空会自动给一句）" maxlength="60">
+      </div>
+    </details>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <div class="filters" id="filter">
+      <span data-f="todo" class="on">未完成</span>
+      <span data-f="all">全部</span>
+      <span data-f="done">已完成</span>
+    </div>
+    <div id="list"><div class="empty">还没有待办。</div></div>
+
+    <button id="icsAllBtn" class="ghost block">把这些同步到手机日历</button>
+
+    <details>
+      <summary>关于提醒和数据</summary>
+      <div class="hint">
+        · 这个页面<b>不会弹通知</b>。要真正收到提醒，点上面那个按钮，
+          把待办导进手机日历，到点由手机提醒你。<br>
+        · 在<b>微信里点不开下载</b>是正常的，请用系统浏览器（Chrome / Safari）打开本页。<br>
+        · 数据存在这台设备的浏览器里，换手机、清缓存前请先备份。<br>
+        · 想给待办加密，用<a href="./index.html" style="color:var(--accent)">封存档</a>里那个待办区。
+      </div>
+      <div class="row">
+        <button id="exportBtn" class="ghost tiny">备份到文件</button>
+        <button id="importBtn" class="ghost tiny">从文件恢复</button>
+        <input id="importFile" class="filehide" type="file" accept=".json,application/json">
+      </div>
+    </details>
+  </div>
+
+  <div class="lead" style="text-align:center;font-size:11px;margin-top:4px">
+    v5 · 精确到分钟 · 可导入手机日历 · 微信环境提示
+  </div>
+</div>
+
+<script>
+const TODO_KEY = "plain_todos_v1";
+let filterMode = "todo";
+
+const $ = id => document.getElementById(id);
+
+function pad(n){ return String(n).padStart(2, "0"); }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+  ));
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function dueStamp(t){ return new Date(t.due + "T" + (t.time || "23:59") + ":00"); }
+function humanLeft(t){
+  const diff = dueStamp(t) - new Date();
+  const abs = Math.abs(diff);
+  const mins = Math.round(abs / 60000);
+  const hours = Math.round(abs / 3600000);
+  const days = Math.round(abs / 86400000);
+  let span;
+  if(mins < 60) span = mins + " 分钟";
+  else if(hours < 24) span = hours + " 小时";
+  else span = days + " 天";
+  return { diff, span };
+}
+function dayGapOf(t){
+  return Math.round(
+    (new Date(t.due + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000
+  );
+}
+function whenInfo(t){
+  const { diff, span } = humanLeft(t);
+  const tm = t.time ? " " + t.time : "";
+  if(diff < 0) return { text: "已过期 " + span + "（" + t.due + tm + "）", cls: "over" };
+  const gap = dayGapOf(t);
+  if(gap === 0) return { text: "今天" + tm + " · 还有 " + span, cls: "today" };
+  if(gap === 1) return { text: "明天" + tm + " · 还有 " + span, cls: "soon" };
+  if(gap <= 3) return { text: gap + " 天后（" + t.due + tm + "）· 还有 " + span, cls: "soon" };
+  return { text: t.due + tm + " · 还有 " + span, cls: "" };
+}
+function autoHint(t){
+  const { diff, span } = humanLeft(t);
+  if(diff < 0) return "已经过期了，先处理掉，或者删掉换新的。";
+  const gap = dayGapOf(t);
+  if(gap === 0) return "今天就要办，别再往后推了。";
+  if(gap === 1) return "明天到期，今天可以先准备材料。";
+  if(gap <= 3) return "还有 " + gap + " 天，可以排一下先后。";
+  return "还有 " + span + "，先记着，不急。";
+}
+
+function loadTodos(){
+  try{ return JSON.parse(localStorage.getItem(TODO_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function saveTodos(list){ localStorage.setItem(TODO_KEY, JSON.stringify(list)); }
+function sortTodos(list){
+  return list.slice().sort((a, b) => dueStamp(a) - dueStamp(b));
+}
+
+function addTodo(){
+  const title = $("tTitle").value.trim();
+  if(!title){ $("status").textContent = "写一下要做什么。"; return; }
+  const list = loadTodos();
+  list.push({
+    id: String(Date.now()) + Math.random().toString(16).slice(2, 8),
+    title,
+    due: $("tDate").value || todayStr(),
+    time: $("tTime").value || "",
+    topic: $("tTopic").value.trim(),
+    hint: $("tHint").value.trim(),
+    done: false
+  });
+  saveTodos(sortTodos(list));
+  $("tTitle").value = "";
+  $("tHint").value = "";
+  $("tTitle").focus();
+  render();
+  $("status").textContent = "加好了。";
+}
+
+function toggleTodo(id, done){
+  const list = loadTodos();
+  const t = list.find(x => x.id === id);
+  if(!t) return;
+  t.done = done;
+  saveTodos(list);
+  render();
+}
+function deleteTodo(id){
+  if(!confirm("删掉这条？")) return;
+  saveTodos(loadTodos().filter(x => x.id !== id));
+  render();
+}
+
+function render(){
+  const all = sortTodos(loadTodos());
+
+  const urgent = all.filter(t => !t.done && humanLeft(t).diff <= 0);
+  const bar = $("dueBar");
+  if(urgent.length){
+    bar.style.display = "block";
+    const lines = urgent.slice(0, 4).map(t => {
+      const w = whenInfo(t);
+      return "· " + escapeHtml(t.title) + "　<span style='font-size:12px'>" + w.text + "</span>";
+    });
+    bar.innerHTML = "📌 <b>今天要处理</b><br>" + lines.join("<br>") +
+      (urgent.length > 4 ? "<br>… 还有 " + (urgent.length - 4) + " 件" : "");
+  }else{
+    bar.style.display = "none";
+  }
+
+  let list = all;
+  if(filterMode === "todo") list = all.filter(t => !t.done);
+  if(filterMode === "done") list = all.filter(t => t.done);
+
+  const box = $("list");
+  if(!list.length){
+    box.innerHTML = '<div class="empty">' + (all.length ? "这个分类里没有。" : "还没有待办。") + "</div>";
+    return;
+  }
+
+  box.innerHTML = list.map(t => {
+    const w = whenInfo(t);
+    const tip = t.hint || autoHint(t);
+    return `
+    <div class="item">
+      <span class="box"><input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""}></span>
+      <span class="main">
+        <span class="t ${t.done ? "done" : ""}">${escapeHtml(t.title)}${t.topic ? '<span class="tag">' + escapeHtml(t.topic) + "</span>" : ""}</span>
+        <div class="when ${w.cls}">${w.text}</div>
+        <div class="tip">${escapeHtml(tip)}</div>
+      </span>
+      <span class="tools">
+        <span class="ico" data-ics="${t.id}" title="加到日历">📅</span>
+        <span class="ico del" data-del="${t.id}">✕</span>
+      </span>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- 日历导出 ---------- */
+function icsEscape(s){
+  return String(s)
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r?\n/g, "\\n");
+}
+function icsStamp(d){
+  return "" + d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) +
+    "T" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + "Z";
+}
+function icsLocal(dateStr, timeStr){
+  const ymd = dateStr.split("-").map(Number);
+  const hm = (timeStr || "20:00").split(":").map(Number);
+  const dt = new Date(ymd[0], ymd[1] - 1, ymd[2], hm[0] || 0, hm[1] || 0, 0);
+  return "" + dt.getUTCFullYear() + pad(dt.getUTCMonth() + 1) + pad(dt.getUTCDate()) +
+    "T" + pad(dt.getUTCHours()) + pad(dt.getUTCMinutes()) + pad(dt.getUTCSeconds()) + "Z";
+}
+function icsEnd(dateStr, timeStr){
+  const ymd = dateStr.split("-").map(Number);
+  const hm = (timeStr || "20:00").split(":").map(Number);
+  const dt = new Date(ymd[0], ymd[1] - 1, ymd[2], hm[0] || 0, hm[1] || 0, 0);
+  dt.setHours(dt.getHours() + 1);
+  return "" + dt.getUTCFullYear() + pad(dt.getUTCMonth() + 1) + pad(dt.getUTCDate()) +
+    "T" + pad(dt.getUTCHours()) + pad(dt.getUTCMinutes()) + pad(dt.getUTCSeconds()) + "Z";
+}
+function icsFold(line){
+  const parts = [];
+  let s = String(line);
+  while(s.length > 60){
+    parts.push(s.slice(0, 60));
+    s = " " + s.slice(60);
+  }
+  parts.push(s);
+  return parts.join("\r\n");
+}
+function icsEvent(t){
+  const label = t.title + (t.topic ? " · " + t.topic : "");
+  const desc = (t.hint ? t.hint + " / " : "") + "来自待办";
+  const lines = [
+    "BEGIN:VEVENT",
+    "UID:" + t.id + "@sealed-diary",
+    "DTSTAMP:" + icsStamp(new Date()),
+    "DTSTART:" + icsLocal(t.due, t.time),
+    "DTEND:" + icsEnd(t.due, t.time),
+    "SUMMARY:" + icsEscape(label),
+    "DESCRIPTION:" + icsEscape(desc),
+    "BEGIN:VALARM",
+    "TRIGGER:-PT30M",
+    "ACTION:DISPLAY",
+    "DESCRIPTION:" + icsEscape(label),
+    "END:VALARM",
+    "END:VEVENT"
+  ];
+  return lines.map(icsFold).join("\r\n");
+}
+function downloadICS(list, filename){
+  const head = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//sealed-diary//todo//CN",
+    "CALSCALE:GREGORIAN",
+    "X-WR-CALNAME:" + icsEscape("待办")
+  ];
+  const body = head.join("\r\n") + "\r\n" +
+    list.map(icsEvent).join("\r\n") + "\r\n" + "END:VCALENDAR";
+  const blob = new Blob([body], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function exportOneICS(id){
+  const t = loadTodos().find(x => x.id === id);
+  if(!t) return;
+  downloadICS([t], "待办_" + t.due + ".ics");
+  $("status").textContent = "已下载。手机点开文件，选「日历」即可。";
+}
+function exportAllICS(){
+  const list = loadTodos().filter(t => !t.done);
+  if(!list.length){ $("status").textContent = "没有未完成的待办。"; return; }
+  downloadICS(list, "待办_" + todayStr() + ".ics");
+  $("status").textContent = "已下载 " + list.length + " 条。手机点开文件即可导入日历。";
+}
+
+/* ---------- 备份 ---------- */
+function exportTodos(){
+  const data = loadTodos();
+  if(!data.length){ $("status").textContent = "还没有内容可导出。"; return; }
+  const blob = new Blob([JSON.stringify({ app: "todo", version: 1, todos: data }, null, 2)],
+    { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "待办_备份_" + todayStr() + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  $("status").textContent = "已备份。";
+}
+function importTodos(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try{ data = JSON.parse(reader.result); }
+    catch(e){ $("status").textContent = "这个文件不是有效的备份。"; return; }
+    const incoming = Array.isArray(data) ? data : (data.todos || []);
+    if(!Array.isArray(incoming)){ $("status").textContent = "文件里没有待办。"; return; }
+    const cur = loadTodos();
+    const ids = new Set(cur.map(x => x.id));
+    let added = 0;
+    for(const t of incoming){
+      if(!t || !t.id || ids.has(t.id)) continue;
+      cur.push(t); ids.add(t.id); added++;
+    }
+    saveTodos(sortTodos(cur));
+    render();
+    $("status").textContent = "恢复了 " + added + " 条。";
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+/* ---------- 事件 ---------- */
+$("addBtn").onclick = addTodo;
+$("tTitle").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); addTodo(); }
+});
+$("filter").addEventListener("click", e => {
+  const f = e.target.getAttribute("data-f");
+  if(!f) return;
+  filterMode = f;
+  Array.from($("filter").children).forEach(x => {
+    x.classList.toggle("on", x.getAttribute("data-f") === f);
+  });
+  render();
+});
+$("list").addEventListener("click", e => {
+  const del = e.target.getAttribute("data-del");
+  const ics = e.target.getAttribute("data-ics");
+  if(del) deleteTodo(del);
+  if(ics) exportOneICS(ics);
+});
+$("list").addEventListener("change", e => {
+  const done = e.target.getAttribute("data-done");
+  if(done) toggleTodo(done, e.target.checked);
+});
+$("icsAllBtn").onclick = exportAllICS;
+$("exportBtn").onclick = exportTodos;
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = e => {
+  const f = e.target.files[0];
+  if(f) importTodos(f);
+  e.target.value = "";
+};
+
+/* 初始化 */
+$("tDate").value = todayStr();
+render();
+setInterval(render, 60000);
+
+/* 微信/QQ 内置浏览器提示：在这里写的内容可能存不住 */
+(function(){
+  var ua = navigator.userAgent || "";
+  var inApp = /MicroMessenger|QQ\/|Weibo|DingTalk|AlipayClient/i.test(ua);
+  if(!inApp) return;
+
+  var tip = document.getElementById("wxTip");
+  if(tip) tip.style.display = "block";
+
+  // 写入了但可能没存上时，再提醒一次
+  var warned = false;
+  var addBtn = document.getElementById("addBtn");
+  if(addBtn){
+    addBtn.addEventListener("click", function(e){
+      if(warned) return;
+      warned = true;
+      setTimeout(function(){
+        alert("提示：你现在是在微信里打开的。\n\n在微信里写的内容可能保存不下来。\n请点右上角「···」→「在浏览器打开」，再重新记一次。");
+      }, 60);
+    }, true);
+  }
+})();
+</script>
+</body>
+</html>
