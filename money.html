@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记一笔</title>
+<style>
+  :root{
+    --ink:#2b2b2b; --sub:#8a8a8a; --line:#e6e2db; --bg:#faf8f4; --card:#fff;
+    --accent:#7a6a55; --danger:#a33; --warn:#8a5a1a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Songti SC","SimSun",Georgia,serif;
+    display:flex; justify-content:center; padding:20px 14px 60px;
+  }
+  .wrap{width:100%; max-width:600px}
+  h1{font-size:21px; font-weight:normal; letter-spacing:2px; margin:0 0 4px}
+  .lead{color:var(--sub); font-size:13px; margin-bottom:14px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:4px;
+    padding:16px; margin-bottom:12px;
+  }
+  input[type=text], input[type=number], input[type=date], select{
+    border:1px solid var(--line); border-radius:3px; padding:9px 11px;
+    font-size:15px; font-family:inherit; color:var(--ink); background:#fff; outline:none;
+    width:100%;
+  }
+  input:focus, select:focus{border-color:var(--accent)}
+  .row{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center}
+  .row > .grow{flex:1; min-width:120px}
+  button{
+    border:1px solid var(--accent); background:var(--accent); color:#fff;
+    padding:9px 16px; font-size:14px; border-radius:3px; cursor:pointer;
+    font-family:inherit; letter-spacing:1px;
+  }
+  button.ghost{background:#fff; color:var(--accent)}
+  button.tiny{padding:6px 12px; font-size:13px}
+  .big{display:flex; justify-content:space-between; align-items:baseline; padding-bottom:6px}
+  .big .num{font-size:26px; letter-spacing:1px}
+  .big .lbl{font-size:13px; color:var(--sub)}
+
+  /* 限额行 */
+  .lim{margin-top:12px}
+  .lim .head{display:flex; justify-content:space-between; font-size:13px; color:var(--sub)}
+  .lim .head b{color:var(--ink)}
+  .track{
+    height:9px; background:#eee8dd; border-radius:5px; overflow:hidden; margin-top:5px;
+  }
+  .track > i{display:block; height:100%; background:var(--accent); transition:width .2s}
+  .track.warn > i{background:var(--warn)}
+  .track.over > i{background:var(--danger)}
+  .lim .foot{font-size:12px; color:var(--sub); margin-top:4px}
+  .lim .foot.over{color:var(--danger); font-weight:bold}
+  .lim .foot.near{color:var(--warn)}
+
+  .warnbar{
+    background:#fdecec; border:1px solid #f0c0c0; color:var(--danger);
+    border-radius:4px; padding:11px 13px; font-size:13px; line-height:1.9;
+    margin-bottom:12px;
+  }
+  .warnbar b{color:#8a2222}
+
+  .catrow{display:flex; align-items:center; gap:8px; margin-top:9px; font-size:13px}
+  .catrow .name{width:46px; color:var(--sub); flex:0 0 auto}
+  .catrow .track{flex:1; margin-top:0}
+  .catrow .amt{width:96px; text-align:right; flex:0 0 auto; font-size:12px}
+  .catrow .amt.over{color:var(--danger); font-weight:bold}
+
+  .item{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    padding:10px 0; border-bottom:1px dashed var(--line);
+  }
+  .item:last-child{border-bottom:none}
+  .item .main{flex:1; min-width:0}
+  .item .t{font-size:15px}
+  .item .m{font-size:12px; color:var(--sub); margin-top:2px}
+  .item .amt{font-size:15px; white-space:nowrap}
+  .ico{color:var(--danger); cursor:pointer; font-size:13px; padding-left:8px}
+  .empty{color:var(--sub); font-size:13px; padding:12px 0}
+  .hint{font-size:12px; color:var(--sub); margin-top:8px; line-height:1.8}
+  .status{font-size:13px; color:var(--accent); margin-top:8px; min-height:18px}
+  .filters{display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap}
+  .filters span{
+    font-size:12px; color:var(--sub); border:1px solid var(--line);
+    border-radius:12px; padding:3px 10px; cursor:pointer;
+  }
+  .filters span.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+  details{margin-top:12px}
+  summary{font-size:13px; color:var(--sub); cursor:pointer; outline:none}
+  .grid{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+  .grid > label{flex:1; min-width:110px; font-size:12px; color:var(--sub)}
+  .grid input{margin-top:4px}
+  .filehide{display:none}
+</style>
+<script>
+window.addEventListener("error", function(ev){
+  try{
+    var b = document.getElementById("errbar");
+    if(!b) return;
+    b.style.display = "block";
+    b.textContent = "页面出错了：" + (ev.message || ev.error);
+  }catch(e){}
+});
+</script>
+</head>
+<body>
+<div id="errbar" style="display:none;position:sticky;top:0;z-index:99;background:#fdecec;color:#a33;border:1px solid #f0c0c0;border-radius:4px;padding:10px 12px;font-size:13px;margin-bottom:10px"></div>
+<div id="warnbar" style="display:none;position:sticky;top:0;z-index:98;background:#fff4e5;color:#8a5a1a;border:1px solid #f2d3a0;border-radius:4px;padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:10px"></div>
+<div class="wrap">
+  <h1>记 一 笔</h1>
+  <div class="lead">记下花了多少。日、周、月三档限额，超了会提醒你。</div>
+
+  <div id="overBar" class="warnbar" style="display:none"></div>
+
+  <div class="card">
+    <div class="big">
+      <span class="lbl" id="monthLabel">本月支出</span>
+      <span class="num" id="totalNum">0.00</span>
+    </div>
+
+    <div class="lim" id="limDay"></div>
+    <div class="lim" id="limWeek"></div>
+    <div class="lim" id="limMonth"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-top:0">
+      <input id="mAmount" type="number" inputmode="decimal" step="0.01" min="0"
+             placeholder="多少钱" style="max-width:130px">
+      <select id="mCat" style="width:104px">
+        <option>餐饮</option>
+        <option>交通</option>
+        <option>学习</option>
+        <option>生活</option>
+        <option>娱乐</option>
+        <option>购物</option>
+        <option>其他</option>
+      </select>
+      <input id="mDate" type="date" style="flex:1;min-width:130px">
+    </div>
+    <div class="row">
+      <input id="mNote" type="text" class="grow" placeholder="买了什么（可以不填）" maxlength="30">
+    </div>
+    <div class="row">
+      <button id="addBtn">记 下</button>
+      <span class="hint" style="margin:0">回车也能记</span>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;color:var(--sub);margin-bottom:4px">本月分类</div>
+    <div id="cats"></div>
+  </div>
+
+  <div class="card">
+    <div class="filters" id="filter">
+      <span data-f="month" class="on">本月</span>
+      <span data-f="all">全部</span>
+    </div>
+    <div id="list"><div class="empty">还没有记录。</div></div>
+  </div>
+
+  <div class="card">
+    <details id="settingsBox">
+      <summary>限额设置（日 / 周 / 月 / 分类）</summary>
+      <div class="grid">
+        <label>每日限额<input id="bDay" type="number" inputmode="decimal" step="1" min="0" placeholder="如 50"></label>
+        <label>每周限额<input id="bWeek" type="number" inputmode="decimal" step="1" min="0" placeholder="如 300"></label>
+        <label>每月限额<input id="bMonth" type="number" inputmode="decimal" step="1" min="0" placeholder="如 1200"></label>
+      </div>
+      <div class="hint">分类月预算（留空表示不设）：</div>
+      <div class="grid" id="catBudgets"></div>
+      <div class="row">
+        <button id="saveBudget" class="tiny">保存限额</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>数据与说明</summary>
+      <div class="hint">
+        · 数据存在这台设备的浏览器里，换手机、清缓存前请先备份。<br>
+        · 超支提醒：打开本页会显示顶部红条；如果点下面「开启提醒」，
+          <b>页面开着时</b>超支还会弹一条系统通知（关掉页面就不行了）。<br>
+        · 这里不算利息、不做投资建议，只帮你记住钱花在哪。<br>
+        · 想聊怎么省，去智能体里问<a href="./index.html" style="color:var(--accent)">知夏</a>。
+      </div>
+      <div class="row">
+        <button id="notifyBtn" class="ghost tiny">开启提醒</button>
+        <button id="exportBtn" class="ghost tiny">备份到文件</button>
+        <button id="importBtn" class="ghost tiny">从文件恢复</button>
+        <input id="importFile" class="filehide" type="file" accept=".json,application/json">
+      </div>
+      <div class="row">
+        <button id="csvBtn" class="ghost tiny">导入账单（CSV / Excel / ZIP）</button>
+        <input id="csvFile" class="filehide" type="file" accept=".csv,.xlsx,.zip,text/csv,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      </div>
+      <div class="row">
+        <button id="diagBtn" class="ghost tiny">检查文件（导不进去时用）</button>
+        <input id="diagFile" class="filehide" type="file">
+      </div>
+      <textarea id="diagOut" style="display:none;width:100%;min-height:180px;margin-top:8px;font-size:12px;line-height:1.6" readonly></textarea>
+      <div class="hint" id="csvHint">
+        账单导出方法：微信「我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单」；
+        支付宝「我的 → 账单 → ··· → 开具交易流水证明」。
+        邮件里拿到的文件（zip / xlsx / csv）可以直接上传，不用解压。
+      </div>
+    </details>
+  </div>
+
+  <div class="lead" style="text-align:center;font-size:11px;margin-top:4px">
+    v11 · 支持手机端自动记账
+  </div>
+</div>
+
+<script>
+const KEY = "money_v1";
+const BUDGET_KEY = "money_budget_v2";
+const BUDGET_KEY_OLD = "money_budget_v1";
+const CATS = ["餐饮", "交通", "学习", "生活", "娱乐", "购物", "其他"];
+let filterMode = "month";
+
+const _mem = {};
+let storageOk = true;
+const store = {
+  getItem(k){
+    try{ return localStorage.getItem(k); }
+    catch(e){ storageOk = false; return (k in _mem) ? _mem[k] : null; }
+  },
+  setItem(k, v){
+    try{ localStorage.setItem(k, v); }
+    catch(e){ storageOk = false; _mem[k] = String(v); }
+  },
+  removeItem(k){
+    try{ localStorage.removeItem(k); }
+    catch(e){ storageOk = false; delete _mem[k]; }
+  }
+};
+
+const $ = id => document.getElementById(id);
+function pad(n){ return String(n).padStart(2, "0"); }
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function monthStr(d){
+  const x = d || new Date();
+  return x.getFullYear() + "-" + pad(x.getMonth() + 1);
+}
+function mondayStr(){
+  const d = new Date();
+  const shift = (d.getDay() + 6) % 7;   // 周一 = 0
+  d.setDate(d.getDate() - shift);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+  ));
+}
+function money(n){ return (Math.round(n * 100) / 100).toFixed(2); }
+
+function load(){
+  try{ return JSON.parse(store.getItem(KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function save(list){
+  try{ store.setItem(KEY, JSON.stringify(list)); }
+  catch(e){ $("status").textContent = "这次没存上（浏览器禁止存储）。"; }
+}
+
+function loadBudget(){
+  let b = {};
+  try{ b = JSON.parse(store.getItem(BUDGET_KEY) || "{}") || {}; }catch(e){ b = {}; }
+  if(!b.cats || typeof b.cats !== "object") b.cats = {};
+  // 兼容旧版单个「月预算」
+  if(!b.month){
+    const old = parseFloat(store.getItem(BUDGET_KEY_OLD) || "0");
+    if(isFinite(old) && old > 0) b.month = old;
+  }
+  return {
+    day: Number(b.day) || 0,
+    week: Number(b.week) || 0,
+    month: Number(b.month) || 0,
+    cats: b.cats
+  };
+}
+function saveBudgetObj(b){
+  try{ store.setItem(BUDGET_KEY, JSON.stringify(b)); }
+  catch(e){ $("status").textContent = "这个环境不能保存限额。"; }
+}
+
+function sumOf(list){
+  return list.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+}
+function dayList(all, day){ return all.filter(x => x.date === day); }
+function weekList(all, from, to){
+  return all.filter(x => x.date >= from && x.date <= to);
+}
+function monthList(all, m){ return all.filter(x => String(x.date).slice(0, 7) === m); }
+
+function buildLimit(key, label, spent, cap){
+  const el = $(key);
+  if(!cap || cap <= 0){
+    el.innerHTML =
+      '<div class="head"><span>' + label + '</span><span>未设限额</span></div>' +
+      '<div class="foot">已花 ' + money(spent) + '</div>';
+    return { over: false, near: false };
+  }
+  const pct = Math.min(100, spent / cap * 100);
+  const left = cap - spent;
+  const over = spent > cap;
+  const near = !over && pct >= 80;
+  el.innerHTML =
+    '<div class="head"><span>' + label + '</span><span><b>' + money(spent) +
+      '</b> / ' + money(cap) + '</span></div>' +
+    '<div class="track ' + (over ? "over" : near ? "warn" : "") + '"><i style="width:' +
+      pct.toFixed(1) + '%"></i></div>' +
+    '<div class="foot ' + (over ? "over" : near ? "near" : "") + '">' +
+      (over ? "超了 " + money(-left) : "还剩 " + money(left)) +
+      '（' + Math.round(spent / cap * 100) + '%）</div>';
+  return { over, near };
+}
+
+function render(){
+  const all = load();
+  const m = monthStr();
+  const today = todayStr();
+  const monday = mondayStr();
+
+  const mL = monthList(all, m);
+  const wL = weekList(all, monday, today);
+  const dL = dayList(all, today);
+
+  const mTotal = sumOf(mL);
+  const wTotal = sumOf(wL);
+  const dTotal = sumOf(dL);
+
+  $("monthLabel").textContent = m.replace("-", " 年 ") + " 月支出";
+  $("totalNum").textContent = money(mTotal);
+
+  const b = loadBudget();
+  const dRes = buildLimit("limDay", "今天", dTotal, b.day);
+  const wRes = buildLimit("limWeek", "本周（周一起）", wTotal, b.week);
+  const mRes = buildLimit("limMonth", "本月", mTotal, b.month);
+
+  // 超支提醒条
+  const overs = [];
+  if(dRes.over) overs.push("今天已超支");
+  if(wRes.over) overs.push("本周已超支");
+  if(mRes.over) overs.push("本月已超支");
+  const near = [];
+  if(dRes.near) near.push("今天快到限额");
+  if(wRes.near) near.push("本周快到限额");
+  if(mRes.near) near.push("本月快到限额");
+
+  const ob = $("overBar");
+  if(overs.length || near.length){
+    ob.style.display = "block";
+    ob.innerHTML = (overs.length ? "🔴 <b>" + overs.join("、") + "</b>，先停一停。<br>" : "") +
+      (near.length ? "🟠 " + near.join("、") + "，后面几天收着点。" : "");
+  }else{
+    ob.style.display = "none";
+  }
+
+  // 分类（本月 + 分类预算）
+  const byCat = {};
+  for(const x of mL) byCat[x.cat] = (byCat[x.cat] || 0) + (Number(x.amount) || 0);
+  const cats = Object.keys(byCat).sort((a, b2) => byCat[b2] - byCat[a]);
+  const hasCatBudget = Object.keys(b.cats || {}).some(k => Number(b.cats[k]) > 0);
+
+  if(!cats.length && !hasCatBudget){
+    $("cats").innerHTML = '<div class="empty">本月还没有记录。</div>';
+  }else{
+    const rows = (cats.length ? cats : CATS).map(c => {
+      const spent = byCat[c] || 0;
+      const cap = Number(b.cats[c]) || 0;
+      const pct = cap > 0 ? Math.min(100, spent / cap * 100) : 0;
+      const over = cap > 0 && spent > cap;
+      const right = cap > 0
+        ? money(spent) + " / " + money(cap)
+        : money(spent);
+      return '<div class="catrow">' +
+        '<span class="name">' + escapeHtml(c) + '</span>' +
+        '<span class="track ' + (over ? "over" : (cap > 0 && pct >= 80 ? "warn" : "")) +
+          '"><i style="width:' + (cap > 0 ? pct : 0) + '%"></i></span>' +
+        '<span class="amt ' + (over ? "over" : "") + '">' + right + '</span>' +
+      '</div>';
+    });
+    $("cats").innerHTML = rows.join("");
+  }
+
+  // 明细
+  let list = filterMode === "month" ? mL : all;
+  const box = $("list");
+  if(!list.length){
+    box.innerHTML = '<div class="empty">' + (all.length ? "这个范围里没有记录。" : "还没有记录。") + "</div>";
+    notifyIfNeeded(overs, near, dTotal, b);
+    return;
+  }
+  box.innerHTML = list.map(x => `
+    <div class="item">
+      <span class="main">
+        <span class="t">${escapeHtml(x.note || x.cat)}</span>
+        <div class="m">${x.date} · ${escapeHtml(x.cat)}</div>
+      </span>
+      <span class="amt">-${money(Number(x.amount) || 0)}</span>
+      <span class="ico" data-del="${x.id}">✕</span>
+    </div>`).join("");
+  notifyIfNeeded(overs, near, dTotal, b);
+}
+
+/* ---------- 提醒：标题 + 浏览器通知 ---------- */
+let lastNotifyKey = "";
+
+function notifyIfNeeded(overs, near){
+  // ① 标题（切回标签页能看见；尾部带版本号，手机端 App 靠它确认页面版本）
+  if(overs.length){
+    document.title = "🔴 已超支 · 记一笔 v11";
+  }else if(near.length){
+    document.title = "🟠 快到限额 · 记一笔 v11";
+  }else{
+    document.title = "记一笔 v11";
+  }
+
+  // ② 浏览器通知（需用户点过「开启提醒」）
+  if(!overs.length) return;
+  const key = todayStr() + "|" + overs.join(",");
+  if(key === lastNotifyKey) return;      // 同一状态只弹一次
+  lastNotifyKey = key;
+
+  if(typeof Notification === "undefined") return;
+  if(Notification.permission !== "granted") return;
+  try{
+    new Notification("记一笔：超支了", {
+      body: overs.join("、") + "。打开页面看看具体哪几笔。",
+      tag: "money-over"
+    });
+  }catch(e){}
+}
+
+function askNotify(){
+  if(typeof Notification === "undefined"){
+    $("status").textContent = "这个浏览器不支持系统通知。";
+    return;
+  }
+  if(Notification.permission === "granted"){
+    $("status").textContent = "提醒已经开着。";
+    return;
+  }
+  Notification.requestPermission().then(p => {
+    $("status").textContent = (p === "granted")
+      ? "开好了。超支时（页面开着）会弹一条通知。"
+      : "没开成。你也可以靠页面顶部的红条和标签页标题。";
+  });
+}
+
+function renderCatBudgetInputs(){
+  const b = loadBudget();
+  $("bDay").value = b.day || "";
+  $("bWeek").value = b.week || "";
+  $("bMonth").value = b.month || "";
+  $("catBudgets").innerHTML = CATS.map(c =>
+    '<label>' + c + '<input type="number" inputmode="decimal" step="1" min="0" ' +
+    'data-cat="' + c + '" placeholder="不设" value="' +
+    (Number(b.cats[c]) > 0 ? b.cats[c] : "") + '"></label>'
+  ).join("");
+}
+
+function add(){
+  const amount = parseFloat($("mAmount").value);
+  if(!isFinite(amount) || amount <= 0){
+    $("status").textContent = "填一个大于 0 的金额。";
+    return;
+  }
+  const list = load();
+  list.push({
+    id: String(Date.now()) + Math.random().toString(16).slice(2, 8),
+    amount: Math.round(amount * 100) / 100,
+    cat: $("mCat").value,
+    date: $("mDate").value || todayStr(),
+    note: $("mNote").value.trim()
+  });
+  list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  save(list);
+  $("mAmount").value = "";
+  $("mNote").value = "";
+  $("mAmount").focus();
+  render();
+  $("status").textContent = "记下了。";
+}
+
+function del(id){
+  if(!confirm("删掉这一笔？")) return;
+  save(load().filter(x => x.id !== id));
+  render();
+}
+
+function exportData(){
+  const data = load();
+  if(!data.length){ $("status").textContent = "还没有记录。"; return; }
+  const blob = new Blob([JSON.stringify({
+    app: "money", version: 2,
+    budget: loadBudget(),
+    records: data
+  }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "记账_备份_" + todayStr() + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  $("status").textContent = "已备份。";
+}
+
+function importData(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try{ data = JSON.parse(reader.result); }
+    catch(e){ $("status").textContent = "这个文件不是有效的备份。"; return; }
+    const incoming = Array.isArray(data) ? data : (data.records || []);
+    if(!Array.isArray(incoming)){ $("status").textContent = "文件里没有记录。"; return; }
+    const cur = load();
+    const ids = new Set(cur.map(x => x.id));
+    let added = 0;
+    for(const x of incoming){
+      if(!x || !x.id || ids.has(x.id)) continue;
+      cur.push(x); ids.add(x.id); added++;
+    }
+    cur.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    save(cur);
+    if(data.budget && typeof data.budget === "object"){
+      saveBudgetObj(data.budget);
+      renderCatBudgetInputs();
+    }
+    render();
+    $("status").textContent = "恢复了 " + added + " 笔。";
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+/* ---------- 账单导入：支持 CSV / XLSX / ZIP ---------- */
+function decodeText(buf){
+  let txt = new TextDecoder("utf-8").decode(buf);
+  if(txt.indexOf("\uFFFD") >= 0){
+    try{ txt = new TextDecoder("gbk").decode(buf); }catch(e){}
+  }
+  return txt.replace(/^\uFEFF/, "");
+}
+
+function isZip(buf){
+  const b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+  return b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+}
+
+async function readZip(buf){
+  const dv = new DataView(buf);
+  let eocd = -1;
+  const min = Math.max(0, buf.byteLength - 66000);
+  for(let i = buf.byteLength - 22; i >= min; i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("不是有效的压缩包");
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const out = [];
+  for(let n = 0; n < count; n++){
+    if(dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = new TextDecoder("utf-8").decode(new Uint8Array(buf, off + 46, nameLen));
+    const lnameLen = dv.getUint16(lho + 26, true);
+    const lextraLen = dv.getUint16(lho + 28, true);
+    const dataStart = lho + 30 + lnameLen + lextraLen;
+    out.push({ name, method, comp: new Uint8Array(buf, dataStart, csize) });
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}
+
+async function inflateRaw(bytes){
+  if(typeof DecompressionStream === "undefined"){
+    throw new Error("这个浏览器不支持解压，请用 Chrome / Safari 新版本，或把账单另存为 CSV 再导入");
+  }
+  const ds = new DecompressionStream("deflate-raw");
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function entryBytes(entries, name){
+  const e = entries.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if(!e) return null;
+  if(e.method === 0) return e.comp;
+  return await inflateRaw(e.comp);
+}
+
+function colNumber(ref){
+  const m = String(ref).match(/^([A-Z]+)/);
+  if(!m) return 0;
+  let n = 0;
+  for(const ch of m[1]) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+
+async function xlsxToRows(buf){
+  const entries = await readZip(buf);
+  const sharedBuf = await entryBytes(entries, "xl/sharedStrings.xml");
+  let shared = [];
+  if(sharedBuf){
+    const doc = new DOMParser().parseFromString(decodeText(sharedBuf.buffer), "application/xml");
+    shared = Array.from(doc.getElementsByTagName("si")).map(si =>
+      Array.from(si.getElementsByTagName("t")).map(t => t.textContent || "").join("")
+    );
+  }
+  let sheetBuf = await entryBytes(entries, "xl/worksheets/sheet1.xml");
+  if(!sheetBuf){
+    const anySheet = entries.find(x => /^xl\/worksheets\/sheet\d+\.xml$/i.test(x.name));
+    if(anySheet) sheetBuf = await entryBytes(entries, anySheet.name);
+  }
+  if(!sheetBuf) throw new Error("这个 Excel 文件里找不到工作表");
+
+  const doc = new DOMParser().parseFromString(decodeText(sheetBuf.buffer), "application/xml");
+  const rows = [];
+  for(const row of Array.from(doc.getElementsByTagName("row"))){
+    const arr = [];
+    for(const c of Array.from(row.getElementsByTagName("c"))){
+      const t = c.getAttribute("t");
+      const ref = c.getAttribute("r") || "";
+      const v = c.getElementsByTagName("v")[0];
+      const isEl = c.getElementsByTagName("is")[0];
+      let val = "";
+      if(t === "s" && v) val = shared[parseInt(v.textContent || "0", 10)] || "";
+      else if(t === "inlineStr") val = isEl ? (isEl.textContent || "") : "";
+      else if(v) val = v.textContent || "";
+      arr[colNumber(ref)] = val;
+    }
+    for(let i = 0; i < arr.length; i++) if(arr[i] === undefined) arr[i] = "";
+    rows.push(arr);
+  }
+  return rows;
+}
+
+async function rowsFromBuffer(buf){
+  if(isZip(buf)){
+    const entries = await readZip(buf);
+    // 情况一：压缩包里是 Excel
+    const hasSheet = entries.some(x => /^xl\/worksheets\/sheet\d+\.xml$/i.test(x.name));
+    if(hasSheet) return await xlsxToRows(buf);
+    // 情况二：压缩包里是 CSV
+    const csvEntry = entries.find(x => /\.csv$/i.test(x.name));
+    if(csvEntry){
+      const bytes = await entryBytes(entries, csvEntry.name);
+      return parseCSV(decodeText(bytes.slice().buffer));
+    }
+    throw new Error("压缩包里既没有 Excel 也没有 CSV");
+  }
+  // 不是压缩包：可能是纯 CSV，也可能是未压缩的 xlsx（极少见）
+  const txt = decodeText(buf);
+  if(txt.slice(0, 200).indexOf("<") >= 0 && txt.indexOf("<?xml") >= 0){
+    throw new Error("这看起来是 XML 文件，请直接上传账单 CSV/Excel");
+  }
+  return parseCSV(txt);
+}
+
+function looksLikeHeader(row){
+  var j = (row || []).join(",");
+  // 必须同时有「交易时间/交易对方/付款时间」和「金额」。
+  // 支付宝说明文字里有「不计收支」，光凭"收支"会误判成表头。
+  return /(交易时间|交易创建时间|交易对方|付款时间)/.test(j) && /金额/.test(j);
+}
+
+function findHeaderRow(rows){
+  var strict = -1, loose = -1;
+  var limit = Math.min(80, rows.length);
+  for(var i = 0; i < limit; i++){
+    var j = (rows[i] || []).join(",");
+    if(strict < 0 && looksLikeHeader(rows[i])) strict = i;
+    if(loose < 0 && /交易时间|交易创建时间|交易对方|收\/支|收支/.test(j)) loose = i;
+    if(strict >= 0) break;
+  }
+  return strict >= 0 ? strict : loose;
+}
+
+function parseCSV(text){
+  const rows = [];
+  let row = [], field = "", inQ = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(inQ){
+      if(c === '"'){
+        if(text[i + 1] === '"'){ field += '"'; i++; }
+        else inQ = false;
+      }else field += c;
+    }else{
+      if(c === '"') inQ = true;
+      else if(c === ","){ row.push(field); field = ""; }
+      else if(c === "\n"){ row.push(field); rows.push(row); row = []; field = ""; }
+      else if(c === "\r"){ /* skip */ }
+      else field += c;
+    }
+  }
+  if(field !== "" || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+
+function colIndex(header, re){
+  for(let i = 0; i < header.length; i++){
+    if(re.test(String(header[i] || ""))) return i;
+  }
+  return -1;
+}
+
+function toAmount(s){
+  if(s == null) return 0;
+  const cleaned = String(s).replace(/[¥￥,\s元]/g, "");
+  const v = parseFloat(cleaned);
+  return isFinite(v) ? Math.abs(v) : 0;
+}
+
+function normDate(s){
+  if(s == null) return "";
+  let t = String(s).trim();
+  if(!t) return "";
+
+  // Excel 把日期存成序列号（如 46099.520833），先换算
+  if(/^\d{5}(\.\d+)?$/.test(t)){
+    const n = parseFloat(t);
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86400000);
+    if(!isNaN(d.getTime())){
+      return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+    }
+  }
+
+  t = t.replace(/[./]/g, "-");
+  const m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return m[1] + "-" + pad(m[2]) + "-" + pad(m[3]);
+  return "";
+}
+
+const CAT_RULES = [
+  ["餐饮", /美团|饿了么|餐|饭|食|食堂|小吃|咖啡|奶茶|茶饮|肯德基|麦当劳|必胜客|瑞幸|星巴克|面馆|火锅|烧烤|早餐|午餐|晚餐/],
+  ["交通", /滴滴|地铁|公交|出租|航空|机票|12306|铁路|火车|高铁|加油|哈啰|单车|打车|停车|过路/],
+  ["学习", /书店|图书|书|当当|亚马逊|文具|打印|复印|教育|课程|培训|学校|学费|考试|资料|网课|教材|论文/],
+  ["生活", /超市|便利店|水费|电费|饮水|开水|淋浴|热水|洗衣|燃气|话费|宽带|充值|理发|洗浴|快递|日用|药店|医疗|医院/],
+  ["娱乐", /电影|影院|KTV|游戏|腾讯视频|爱奇艺|优酷|哔哩|B站|音乐|健身|演出|门票|剧本/],
+  ["购物", /淘宝|天猫|京东|拼多多|唯品会|服饰|衣服|鞋|数码|电器|百货/]
+];
+function guessCat(text){
+  const s = String(text || "");
+  for(const [cat, re] of CAT_RULES){
+    if(re.test(s)) return cat;
+  }
+  return "其他";
+}
+
+async function importBill(buf){
+  let rows;
+  try{
+    rows = await rowsFromBuffer(buf);
+  }catch(e){
+    return { ok: false, msg: "解析失败：" + (e.message || e) };
+  }
+  if(!rows || !rows.length) return { ok: false, msg: "文件是空的。" };
+
+  // 找表头行（微信 Excel 的说明行、支付宝的「不计收支」都不会再误判）
+  let headIdx = findHeaderRow(rows);
+  if(headIdx < 0){
+    // 把前几行原样显示出来，方便判断格式
+    const sample = rows.slice(0, 3).map(r =>
+      (r || []).slice(0, 6).join(" | ")
+    ).join("\n");
+    return {
+      ok: false,
+      msg: "没认出这是账单。文件前几行是：\n" + sample
+    };
+  }
+
+  const header = rows[headIdx];
+  const iTime = colIndex(header, /交易时间|交易创建时间|付款时间|时间/);
+  const iPeer = colIndex(header, /交易对方|对方/);
+  const iItem = colIndex(header, /商品|商品名称|备注/);
+  const iDir  = colIndex(header, /收\/支|收支类型|收支/);
+  const iAmt  = colIndex(header, /金额/);
+
+  if(iTime < 0 || iAmt < 0){
+    return {
+      ok: false,
+      msg: "账单里没找到「交易时间」或「金额」列。表头是：\n" +
+           (header || []).slice(0, 10).join(" | ")
+    };
+  }
+
+  const existing = load();
+  const fp = new Set(existing.map(x => x.date + "|" + money(x.amount) + "|" + (x.note || "")));
+
+  const fresh = [];
+  let skippedDir = 0, skippedDup = 0, skippedBad = 0;
+  let sampleBad = null;
+
+  for(let r = headIdx + 1; r < rows.length; r++){
+    const row = rows[r] || [];
+    if(row.length <= iAmt) continue;
+
+    const dir = iDir >= 0 ? String(row[iDir] || "").trim() : "";
+    // 不计收支（提现、退款、转账）不是消费，跳过
+    if(/不计收支/.test(dir)){ skippedDir++; continue; }
+    if(dir && /收|收入/.test(dir) && !/支/.test(dir)){ skippedDir++; continue; }
+
+    const date = normDate(row[iTime]);
+    const amount = toAmount(row[iAmt]);
+    if(!date || !amount){
+      skippedBad++;
+      if(!sampleBad) sampleBad = { date: row[iTime], amount: row[iAmt], row: row.slice(0, 10) };
+      continue;
+    }
+
+    const peer = iPeer >= 0 ? String(row[iPeer] || "").trim() : "";
+    const item = iItem >= 0 ? String(row[iItem] || "").trim() : "";
+    const note = (peer || item || "支出").slice(0, 30);
+    const key = date + "|" + money(amount) + "|" + note;
+    if(fp.has(key)){ skippedDup++; continue; }
+    fp.add(key);
+
+    fresh.push({
+      id: String(Date.now()) + Math.random().toString(16).slice(2, 8) + r,
+      amount: Math.round(amount * 100) / 100,
+      cat: guessCat(peer + " " + item),
+      date,
+      note
+    });
+  }
+
+  if(!fresh.length){
+    let extra = "";
+    if(sampleBad){
+      extra = "\n\n第一条没认出来的记录：\n时间单元格=「" + String(sampleBad.date) +
+        "」\n金额单元格=「" + String(sampleBad.amount) + "」\n整行：\n" +
+        (sampleBad.row || []).join(" | ");
+    }
+    return {
+      ok: false,
+      msg: "没有可导入的支出（收入 " + skippedDir + " 笔、重复 " + skippedDup +
+           " 笔、缺字段 " + skippedBad + " 笔）。\n表头：" +
+           (header || []).slice(0, 10).join(" | ") + extra
+    };
+  }
+
+  const ok = confirm(
+    "解析到 " + fresh.length + " 笔支出。\n" +
+    "跳过：收入 " + skippedDir + "、重复 " + skippedDup + "、缺字段 " + skippedBad + "。\n\n" +
+    "确定导入吗？"
+  );
+  if(!ok) return { ok: false, msg: "已取消。" };
+
+  const merged = existing.concat(fresh);
+  merged.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  save(merged);
+  render();
+
+  const dist = {};
+  for(const x of fresh) dist[x.cat] = (dist[x.cat] || 0) + 1;
+  const distTxt = Object.keys(dist).sort((a, b) => dist[b] - dist[a])
+    .map(c => c + " " + dist[c]).join("、");
+
+  return { ok: true, msg: "导入了 " + fresh.length + " 笔。分类：" + distTxt + "。" };
+}
+
+/* ---------- 文件检查（诊断用） ---------- */
+async function inspectFile(buf, fileName){
+  const lines = [];
+  const push = s => lines.push(s);
+  push("文件：" + fileName);
+  push("大小：" + buf.byteLength + " 字节");
+  const head = new Uint8Array(buf, 0, Math.min(8, buf.byteLength));
+  push("开头字节：" + Array.from(head).map(b => b.toString(16).padStart(2, "0")).join(" "));
+
+  if(isZip(buf)){
+    push("类型：ZIP / XLSX（压缩包）");
+    try{
+      const entries = await readZip(buf);
+      push("压缩包内文件（" + entries.length + " 个）：");
+      entries.slice(0, 20).forEach(e => push("   " + e.name + "  [method=" + e.method + "]"));
+      const hasSheet = entries.some(x => /^xl\/worksheets\/sheet\d+\.xml$/i.test(x.name));
+      const csvEntry = entries.find(x => /\.csv$/i.test(x.name));
+      push("含 Excel 工作表：" + (hasSheet ? "是" : "否"));
+      push("含 CSV：" + (csvEntry ? "是 → " + csvEntry.name : "否"));
+
+      if(hasSheet || csvEntry){
+        const rows = await rowsFromBuffer(buf);
+        push("解析出 " + rows.length + " 行");
+        push("前 5 行（前 6 列）：");
+        rows.slice(0, 5).forEach((r, i) =>
+          push("   [" + i + "] " + (r || []).slice(0, 6).join(" | "))
+        );
+
+        let headIdx = findHeaderRow(rows);
+        push("表头行号：" + headIdx);
+        if(headIdx >= 0){
+          const header = rows[headIdx];
+          const iT = colIndex(header, /交易时间|交易创建时间|付款时间|时间/);
+          const iA = colIndex(header, /金额/);
+          push("表头：" + header.slice(0, 12).join(" | "));
+          push("时间列：" + iT + "　金额列：" + iA +
+               "　收支列：" + colIndex(header, /收\/支|收支类型|收支/) +
+               "　对方列：" + colIndex(header, /交易对方|对方/));
+          if(rows[headIdx + 1]){
+            const r1 = rows[headIdx + 1] || [];
+            push("第一行数据（原始）：" + r1.slice(0, 10).join(" | "));
+            push("  时间单元格原文：「" + String(r1[iT] == null ? "" : r1[iT]) +
+                 "」→ 解析结果：" + (normDate(r1[iT]) || "（空）"));
+            push("  金额单元格原文：「" + String(r1[iA] == null ? "" : r1[iA]) +
+                 "」→ 解析结果：" + (toAmount(r1[iA]) || "0"));
+          }
+        }
+      }
+    }catch(e){
+      push("读取压缩包失败：" + (e.message || e));
+    }
+  }else{
+    const txt = decodeText(buf);
+    push("类型：文本（可能是 CSV）");
+    push("前 300 字：");
+    push(txt.slice(0, 300));
+    const rows = parseCSV(txt);
+    push("按逗号切出 " + rows.length + " 行");
+    rows.slice(0, 3).forEach((r, i) => push("   [" + i + "] " + (r || []).slice(0, 6).join(" | ")));
+  }
+  return lines.join("\n");
+}
+
+/* ---------- 外部写入入口（给手机端自动化 App 用） ---------- */
+window.autoImport = function(records){
+  try{
+    if(!Array.isArray(records) || !records.length) return 0;
+    const cur = load();
+
+    // 按 CSV 行号去重：同一行只导入一次；
+    // 没有任何两笔真实付款会被误判成"重复"（哪怕金额、备注都一样）。
+    const doneIdx = new Set(
+      cur.filter(x => x && x.src != null).map(x => String(x.src))
+    );
+    // 兼容没有行号的老数据：按内容兜底去重
+    const fp = new Set(
+      cur.filter(x => x && x.src == null)
+         .map(x => x.date + "|" + money(x.amount) + "|" + (x.note || ""))
+    );
+
+    let added = 0;
+    for(const r of records){
+      if(!r) continue;
+      const date = normDate(r.date);
+      const amount = Math.round((parseFloat(r.amount) || 0) * 100) / 100;
+      if(!date || !amount) continue;
+
+      const hasIdx = (r.idx !== undefined && r.idx !== null);
+      const idxKey = hasIdx ? String(r.idx) : null;
+      if(idxKey !== null && doneIdx.has(idxKey)) continue;
+
+      const note = String(r.note || r.title || "支出").slice(0, 30);
+      const key = date + "|" + money(amount) + "|" + note;
+      if(idxKey === null && fp.has(key)) continue;
+
+      if(idxKey !== null) doneIdx.add(idxKey);
+      else fp.add(key);
+
+      const entry = {
+        id: String(Date.now()) + Math.random().toString(16).slice(2, 8) + added,
+        amount,
+        cat: r.cat && CATS.indexOf(r.cat) >= 0 ? r.cat : guessCat(note),
+        date,
+        note
+      };
+      if(idxKey !== null) entry.src = idxKey;
+      cur.push(entry);
+      added++;
+    }
+    if(!added) return 0;
+    cur.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    save(cur);
+    render();
+    $("status").textContent = "已自动记入 " + added + " 笔。";
+    return added;
+  }catch(e){
+    return -1;
+  }
+};
+
+/* ---------- 通过网址传数据（手机端自动化 App 用，不依赖 JS 注入） ---------- */
+function consumeAutoHash(){
+  try{
+    var h = String(location.hash || "");
+    if(h.indexOf("#auto=") !== 0) return;
+    var raw = h.slice(6);
+    var data = JSON.parse(decodeURIComponent(raw));
+    if(Array.isArray(data) && data.length){
+      var n = window.autoImport(data);
+      if(n > 0) $("status").textContent = "已自动记入 " + n + " 笔（来自手机通知）";
+    }
+    try{
+      history.replaceState(null, "", location.pathname + location.search);
+    }catch(e){
+      location.hash = "";
+    }
+  }catch(e){
+    try{ $("status").textContent = "自动导入失败：" + (e.message || e); }catch(x){}
+  }
+}
+window.addEventListener("hashchange", consumeAutoHash);
+setTimeout(consumeAutoHash, 300);
+
+/* 事件 */
+$("addBtn").onclick = add;
+$("mAmount").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); add(); }
+});
+$("mNote").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); add(); }
+});
+$("filter").addEventListener("click", e => {
+  const f = e.target.getAttribute("data-f");
+  if(!f) return;
+  filterMode = f;
+  Array.from($("filter").children).forEach(x => {
+    x.classList.toggle("on", x.getAttribute("data-f") === f);
+  });
+  render();
+});
+$("list").addEventListener("click", e => {
+  const id = e.target.getAttribute("data-del");
+  if(id) del(id);
+});
+$("saveBudget").onclick = () => {
+  const b = loadBudget();
+  b.day = Math.max(0, parseFloat($("bDay").value) || 0);
+  b.week = Math.max(0, parseFloat($("bWeek").value) || 0);
+  b.month = Math.max(0, parseFloat($("bMonth").value) || 0);
+  b.cats = {};
+  $("catBudgets").querySelectorAll("input[data-cat]").forEach(inp => {
+    const v = parseFloat(inp.value);
+    if(isFinite(v) && v > 0) b.cats[inp.getAttribute("data-cat")] = Math.round(v * 100) / 100;
+  });
+  saveBudgetObj(b);
+  render();
+  $("status").textContent = "限额已保存。";
+};
+$("exportBtn").onclick = exportData;
+$("importBtn").onclick = () => $("importFile").click();
+$("notifyBtn").onclick = askNotify;
+$("csvBtn").onclick = () => $("csvFile").click();
+$("diagBtn").onclick = () => $("diagFile").click();
+$("diagFile").onchange = e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const out = $("diagOut");
+    out.style.display = "block";
+    out.value = "正在检查…";
+    try{
+      out.value = await inspectFile(reader.result, f.name);
+    }catch(err){
+      out.value = "检查失败：" + (err.message || err);
+    }
+  };
+  reader.readAsArrayBuffer(f);
+  e.target.value = "";
+};
+$("csvFile").onchange = e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  $("status").textContent = "正在解析 " + f.name + " …";
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try{
+      const res = await importBill(reader.result);
+      $("status").textContent = res.msg;
+      if(!res.ok) $("csvHint").textContent = res.msg;
+      else $("csvHint").textContent = "导入完成。分类不准的可以删掉重记。";
+    }catch(err){
+      $("status").textContent = "导入失败：" + (err.message || err);
+      $("csvHint").textContent = "导入失败：" + (err.message || err);
+    }
+  };
+  reader.readAsArrayBuffer(f);
+  e.target.value = "";
+};
+$("importFile").onchange = e => {
+  const f = e.target.files[0];
+  if(f) importData(f);
+  e.target.value = "";
+};
+
+/* 初始化 */
+$("mDate").value = todayStr();
+renderCatBudgetInputs();
+render();
+
+// 版本号写进标题，手机端 App 能读出来确认加载的是新版
+try{ document.title = "记一笔 v11"; }catch(e){}
+
+if(!storageOk){
+  const w = $("warnbar");
+  w.style.display = "block";
+  w.innerHTML = "⚠️ 当前环境不能保存数据（像是应用内嵌预览）。功能能试，但<b>关掉就没了</b>。请用浏览器打开本页。";
+}
+</script>
+</body>
+</html>
