@@ -16,9 +16,11 @@
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:"Songti SC","SimSun",Georgia,serif;
-    display:flex; justify-content:center; padding:20px 14px 60px;
+    padding:20px 14px 60px;
   }
-  .wrap{width:100%; max-width:600px}
+  /* 用 margin 居中，不用 flex —— flex 会让多个子元素并排，手机上会挤成窄条 */
+  .wrap{width:100%; max-width:600px; margin:0 auto}
+  #wxTip, #errbar{max-width:600px; margin-left:auto; margin-right:auto}
   h1{font-size:21px; font-weight:normal; letter-spacing:2px; margin:0 0 4px}
   .lead{color:var(--sub); font-size:13px; margin-bottom:16px}
   .card{
@@ -122,12 +124,32 @@
   .progfoot{font-size:12px; color:var(--ink2); margin-top:6px; display:flex; justify-content:space-between}
 </style>
 <script>
+/* 老浏览器兼容层：缺 padStart 会直接抛错 */
+if(!String.prototype.padStart){
+  String.prototype.padStart = function(len, pad){
+    var str = String(this);
+    pad = pad === undefined ? " " : String(pad);
+    while(str.length < len) str = pad + str;
+    return str;
+  };
+}
+if(!Array.prototype.find){
+  Array.prototype.find = function(fn){
+    for(var i = 0; i < this.length; i++) if(fn(this[i], i, this)) return this[i];
+    return undefined;
+  };
+}
+
 window.addEventListener("error", function(ev){
   try{
     var bar = document.getElementById("errbar");
     if(!bar) return;
     bar.style.display = "block";
-    bar.textContent = "页面出错了：" + (ev.message || ev.error) + (ev.lineno ? "（第 " + ev.lineno + " 行）" : "");
+    var msg = ev.message || (ev.error && ev.error.message) || "未知错误";
+    if(msg === "Script error."){
+      msg = "浏览器版本太旧，建议用 Chrome / Edge / 系统自带浏览器打开";
+    }
+    bar.textContent = "页面出错了：" + msg + (ev.lineno ? "（第 " + ev.lineno + " 行）" : "");
   }catch(e){}
 });
 </script>
@@ -243,7 +265,7 @@ window.addEventListener("error", function(ev){
   </div>
 
   <div class="lead" style="text-align:center;font-size:11px;margin-top:4px">
-    v16 · 步骤与想法 · 批量导入 · 进度条
+    v17 · 步骤与想法 · 批量导入 · 进度条
   </div>
 </div>
 

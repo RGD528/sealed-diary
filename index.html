@@ -13,9 +13,9 @@
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:"Songti SC","SimSun",Georgia,serif;
-    display:flex; justify-content:center; padding:24px 14px 80px;
+     padding:24px 14px 80px;
   }
-  .wrap{width:100%; max-width:640px}
+  .wrap{width:100%; max-width:640px; margin:0 auto}
   h1{font-size:22px; font-weight:normal; letter-spacing:2px; margin:0 0 6px}
   .sub{color:var(--sub); font-size:13px; margin-bottom:24px; line-height:1.8}
   .card{
@@ -47,6 +47,7 @@
   }
   .sealed:last-child{border-bottom:none}
   .title{font-size:15px; display:block; margin-bottom:3px}
+  .title.locked{color:var(--sub); letter-spacing:1px}
   .meta{color:var(--sub); font-size:12px}
   .ops{white-space:nowrap; padding-top:2px}
   .link{color:var(--accent); cursor:pointer; font-size:13px; text-decoration:underline}
@@ -71,15 +72,53 @@
     border-radius:3px; font-size:13px; color:var(--accent); text-decoration:none;
     background:#fff;
   }
+  /* 待办 */
+  .duebar{
+    background:#fff4e5; border:1px solid #f2d3a0; color:#8a5a1a;
+    border-radius:4px; padding:10px 12px; font-size:13px; line-height:1.8;
+    margin-bottom:12px;
+  }
+  .duebar b{color:#7a4a12}
+  .todo{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    padding:10px 0; border-bottom:1px dashed var(--line); font-size:14px;
+  }
+  .todo:last-child{border-bottom:none}
+  .todo .t{flex:1}
+  .todo .tt{display:block; margin-bottom:2px}
+  .todo .tt.done{text-decoration:line-through; color:var(--sub)}
+  .todo .meta{font-size:12px}
+  .todo .meta.over{color:#a33}
+  .todo .meta.today{color:#8a5a1a; font-weight:bold}
+  .todo .ops{white-space:nowrap}
+  .todo input[type=checkbox]{margin-right:8px; vertical-align:middle}
+  #errbar, #wxTip{max-width:640px; margin-left:auto; margin-right:auto}
 </style>
 <script>
-// 把隐藏的 JS 错误显示出来，方便定位“点了没反应”
+/* 老浏览器兼容层：缺 padStart 会直接抛错，导致整页空白 */
+if(!String.prototype.padStart){
+  String.prototype.padStart = function(len, pad){
+    var str = String(this);
+    pad = pad === undefined ? " " : String(pad);
+    while(str.length < len) str = pad + str;
+    return str;
+  };
+}
+if(!Array.prototype.find){
+  Array.prototype.find = function(fn){
+    for(var i = 0; i < this.length; i++) if(fn(this[i], i, this)) return this[i];
+    return undefined;
+  };
+}
+
 window.addEventListener("error", function(ev){
   try{
     var bar = document.getElementById("errbar");
     if(!bar) return;
     bar.style.display = "block";
-    bar.textContent = "页面出错了：" + (ev.message || ev.error || "未知错误") +
+    var msg = ev.message || (ev.error && ev.error.message) || "未知错误";
+    if(msg === "Script error.") msg = "浏览器版本太旧，建议用 Chrome / Edge / 系统自带浏览器打开";
+    bar.textContent = "页面出错了：" + msg +
       (ev.lineno ? "（第 " + ev.lineno + " 行）" : "");
   }catch(e){}
 });
@@ -99,6 +138,7 @@ window.addEventListener("unhandledrejection", function(ev){
   <h1>封 存 档</h1>
   <div class="sub">
     只有你的密码能打开这里的东西。<br>
+    标题和正文一样加密——没解锁时，连标题都看不见。<br>
     密码不会被保存，也不会离开这台设备——忘记密码，内容就再也打不开了。
   </div>
 
@@ -114,6 +154,7 @@ window.addEventListener("unhandledrejection", function(ev){
       <button id="lock" class="ghost" disabled>锁上</button>
     </div>
     <div class="status" id="status"></div>
+    <div class="hint">建议用「拼音＋数字」，比如 wo20261206。设好后请把它发到你自己的微信或备忘录。</div>
   </div>
 
   <div class="card" id="writeCard" style="display:none">
@@ -132,7 +173,7 @@ window.addEventListener("unhandledrejection", function(ev){
     <div class="row">
       <button id="seal">封 存</button>
     </div>
-    <div class="hint">封存后，列表里只会留下日期、标题和字数。正文和附件都会立刻加密。</div>
+    <div class="hint">封存后，别人只能看到日期和字数——标题、正文、文件名全部加密。</div>
   </div>
 
   <div class="card">
@@ -147,10 +188,26 @@ window.addEventListener("unhandledrejection", function(ev){
       </div>
       <div class="hint">
         ⚠️ 内容存在这台设备的浏览器里。<b>换手机、换浏览器、清理缓存前，先导出备份</b>，
-        否则会丢。备份文件是加密的，没有密码打不开；换设备后用<b>同一个密码</b>就能打开。<br>
-        带附件时会比较慢，也会让备份文件变大。
+        否则会丢。备份是加密的，换设备后用<b>同一个密码</b>就能打开。
       </div>
     </div>
+  </div>
+
+  <div class="card">
+    <label>待办提醒</label>
+    <div id="dueBar" class="duebar" style="display:none"></div>
+    <div id="todoList"><div class="empty">还没有待办。</div></div>
+
+    <div id="todoForm" style="display:none;margin-top:14px">
+      <div class="row" style="margin-top:0">
+        <input id="todoTitle" type="text" placeholder="要做什么（如：交实验报告）"
+               maxlength="40" style="margin-bottom:0;flex:1;min-width:160px">
+        <input id="todoDate" type="date" style="width:150px">
+        <button id="todoAdd" class="tiny">添加</button>
+      </div>
+      <div class="hint">添加后，打开这个页面就会提醒你哪天到期。数据也只存在本地。</div>
+    </div>
+    <div id="todoLocked" class="hint">🔒 解锁后可以查看和添加待办。</div>
   </div>
 
   <div class="wrap" id="reader" style="display:none">
@@ -168,7 +225,7 @@ window.addEventListener("unhandledrejection", function(ev){
   </div>
 
   <div class="sub" style="text-align:center;margin-top:18px;font-size:11px">
-    v3 · 每条独立加密 · 附件加密存放
+    v7 · 标题与正文同等加密 · 附件加密存放 · 待办提醒
   </div>
 </div>
 
@@ -178,53 +235,76 @@ const SALT_KEY = "sealed_salt_v1";
 const DB_NAME = "sealed_diary_db";
 const DB_VER = 1;
 const STORE = "attachments";
-const MAX_FILE = 8 * 1024 * 1024;   // 单文件 8MB
+const MAX_FILE = 8 * 1024 * 1024;
 
 let sessionPwd = null;
-let pendingFiles = [];               // 待封存的附件
-let currentUrls = [];                // 打开条目时生成的 blob 链接，合上时释放
+let sessionKeyCache = {};      // saltB64 -> CryptoKey
+let titleCache = {};           // entryId -> 明文标题（仅解锁期间存在内存）
+let pendingFiles = [];
+let currentUrls = [];
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-function b64(buf){
-  return btoa(String.fromCharCode(...new Uint8Array(buf)));
-}
-function unb64(s){
-  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
-}
-function hex(buf){
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
-}
+function b64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function unb64(s){ return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function hex(buf){ return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join(""); }
 function fmtSize(n){
   if(n < 1024) return n + " B";
   if(n < 1024*1024) return (n/1024).toFixed(0) + " KB";
   return (n/1024/1024).toFixed(1) + " MB";
 }
-
-function getSalt(){
-  let s = localStorage.getItem(SALT_KEY);
-  if(!s){
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    s = b64(salt);
-    localStorage.setItem(SALT_KEY, s);
-  }
-  return unb64(s);
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+  ));
 }
-
+function newSalt(){
+  return crypto.getRandomValues(new Uint8Array(16));
+}
+function getSalt(){
+  // 全局盐只用于兼容极老的条目；坏掉也不影响，重新生成一个即可
+  try{
+    const s = localStorage.getItem(SALT_KEY);
+    if(s){
+      const arr = unb64(s);
+      if(arr && arr.length >= 8) return arr;
+    }
+  }catch(e){}
+  const salt = newSalt();
+  try{ localStorage.setItem(SALT_KEY, b64(salt)); }catch(e){}
+  return salt;
+}
+function asBufferSource(x){
+  if(x instanceof Uint8Array) return x;
+  if(x instanceof ArrayBuffer) return new Uint8Array(x);
+  if(Array.isArray(x)) return new Uint8Array(x);
+  return null;
+}
 async function deriveKey(password, saltBytes){
-  const salt = saltBytes || getSalt();
+  const salt = asBufferSource(saltBytes) || getSalt();
   const base = await crypto.subtle.importKey(
     "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
   );
   return crypto.subtle.deriveKey(
-    { name:"PBKDF2", salt, iterations:200000, hash:"SHA-256" },
-    base,
-    { name:"AES-GCM", length:256 },
-    false,
-    ["encrypt","decrypt"]
+    { name:"PBKDF2", salt: salt, iterations:200000, hash:"SHA-256" },
+    base, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]
   );
+}
+// 只检测“浏览器能不能加密”，不依赖任何已存的盐
+async function cryptoReady(){
+  if(!crypto || !crypto.subtle) throw new Error("这个浏览器没有加密 API");
+  await crypto.subtle.digest("SHA-256", new Uint8Array([1,2,3]));
+  await deriveKey("__probe__", newSalt());
+  return true;
+}
+async function keyForEntry(entry){
+  if(!entry.salt) throw new Error("这条记录缺少加密参数");
+  if(!sessionKeyCache[entry.salt]){
+    sessionKeyCache[entry.salt] = await deriveKey(sessionPwd, unb64(entry.salt));
+  }
+  return sessionKeyCache[entry.salt];
 }
 
 /* ---------------- IndexedDB ---------------- */
@@ -233,9 +313,7 @@ function idbOpen(){
     const req = indexedDB.open(DB_NAME, DB_VER);
     req.onupgradeneeded = () => {
       const db = req.result;
-      if(!db.objectStoreNames.contains(STORE)){
-        db.createObjectStore(STORE, { keyPath:"k" });
-      }
+      if(!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath:"k" });
     };
     req.onsuccess = () => res(req.result);
     req.onerror = () => rej(req.error);
@@ -297,14 +375,9 @@ function renderPending(){
   ).join("");
 }
 
-function escapeHtml(s){
-  return String(s).replace(/[&<>"']/g, c => (
-    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
-  ));
-}
-
 async function sealEntry(){
   const text = $("text").value.trim();
+  const title = $("title").value.trim();
   if(!text && !pendingFiles.length){
     $("status").textContent = "写点东西，或者加一个附件。";
     return;
@@ -316,15 +389,14 @@ async function sealEntry(){
   const now = new Date();
   const id = hex(crypto.getRandomValues(new Uint8Array(6)));
 
-  let ctB64 = "";
-  let ivB64 = "";
+  let ctB64 = "", ivB64 = "";
   if(text){
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const buf = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, enc.encode(text));
-    ctB64 = b64(buf);
-    ivB64 = b64(iv);
+    ctB64 = b64(buf); ivB64 = b64(iv);
   }
 
+  const filesMeta = [];
   const attachments = [];
   for(let i = 0; i < pendingFiles.length; i++){
     const f = pendingFiles[i];
@@ -335,29 +407,36 @@ async function sealEntry(){
       await idbPut({
         k: `${id}_${i}`,
         entryId: id,
-        name: f.name,
-        type: f.type || "application/octet-stream",
         size: f.size,
         iv: b64(iv),
         ct: c
       });
-      attachments.push({ i, name:f.name, type:f.type || "", size:f.size });
+      filesMeta.push({ i, name: f.name, type: f.type || "" });
+      attachments.push({ i, size: f.size });
     }catch(e){
       $("status").textContent = `附件「${f.name}」加密失败，已跳过。`;
     }
   }
 
+  // 标题 + 附件名 一起加密
+  const meta = JSON.stringify({ title: title, files: filesMeta });
+  const metaIv = crypto.getRandomValues(new Uint8Array(12));
+  const metaCt = await crypto.subtle.encrypt({ name:"AES-GCM", iv: metaIv }, key, enc.encode(meta));
+
   const entry = {
     id,
     date: now.toISOString().slice(0,10),
     time: now.toTimeString().slice(0,5),
-    title: $("title").value.trim(),
     words: text.length,
     salt: b64(salt),
     iv: ivB64,
     ct: ctB64,
+    metaIv: b64(metaIv),
+    metaCt: b64(metaCt),
     attachments
   };
+
+  titleCache[id] = title;
 
   const list = loadEntries();
   list.unshift(entry);
@@ -380,10 +459,14 @@ function renderList(){
   }
   box.innerHTML = list.map(e => {
     const n = (e.attachments || []).length;
+    const t = titleCache[e.id];
+    const titleHtml = t
+      ? `<span class="title">${escapeHtml(t)}</span>`
+      : `<span class="title locked">🔒 已加密 · 解锁后可见</span>`;
     return `
     <div class="sealed">
       <span>
-        <span class="title">${e.title ? escapeHtml(e.title) : "（无标题）"}</span>
+        ${titleHtml}
         <span class="meta">${e.date} ${e.time} · ${e.words} 字${n ? " · " + n + " 个附件" : ""} · No.${e.id.slice(0,4)}</span>
       </span>
       <span class="ops">
@@ -400,19 +483,32 @@ function clearMedia(){
   $("readerMedia").innerHTML = "";
 }
 
+function clearSession(){
+  sessionPwd = null;
+  sessionKeyCache = {};
+  titleCache = {};
+}
+
 async function openEntry(id){
   if(!sessionPwd){ $("status").textContent = "请先输入密码解锁。"; return; }
   const entry = loadEntries().find(e => e.id === id);
   if(!entry) return;
 
-  if(!entry.salt){
-    $("status").textContent =
-      "这篇是旧版本封的，缺少加密参数。请用电脑上最新的备份重新导入一次（导入时会自动补上）。";
-    return;
-  }
-
   try{
-    const key = await deriveKey(sessionPwd, unb64(entry.salt));
+    const key = await keyForEntry(entry);
+
+    // 标题 + 附件名
+    let meta = { title: "", files: [] };
+    if(entry.metaCt){
+      const raw = await crypto.subtle.decrypt(
+        { name:"AES-GCM", iv:unb64(entry.metaIv) }, key, unb64(entry.metaCt)
+      );
+      meta = JSON.parse(dec.decode(raw));
+    }else if(entry.title){
+      // 老版本：标题是明文
+      meta.title = entry.title;
+    }
+    titleCache[id] = meta.title;
 
     if(entry.ct){
       const pt = await crypto.subtle.decrypt(
@@ -425,7 +521,7 @@ async function openEntry(id){
       $("readerText").style.display = "none";
     }
 
-    $("readerTitle").textContent = entry.title || "（无标题）";
+    $("readerTitle").textContent = meta.title || "（无标题）";
     $("readerDate").textContent =
       `${entry.date} ${entry.time} · ${entry.words} 字` +
       ((entry.attachments || []).length ? ` · ${entry.attachments.length} 个附件` : "");
@@ -433,26 +529,27 @@ async function openEntry(id){
     clearMedia();
     const box = $("readerMedia");
     for(const a of (entry.attachments || [])){
+      const m = (meta.files || []).find(f => f.i === a.i) || {};
       try{
         const rec = await idbGet(`${entry.id}_${a.i}`);
         if(!rec) continue;
         const buf = await crypto.subtle.decrypt(
           { name:"AES-GCM", iv:unb64(rec.iv) }, key, rec.ct
         );
-        const blob = new Blob([buf], { type: rec.type || "application/octet-stream" });
+        const blob = new Blob([buf], { type: m.type || "application/octet-stream" });
         const url = URL.createObjectURL(blob);
         currentUrls.push(url);
-        if((rec.type || "").startsWith("image/")){
+        if((m.type || "").startsWith("image/")){
           const img = document.createElement("img");
           img.src = url;
-          img.alt = rec.name || "图片";
+          img.alt = m.name || "图片";
           box.appendChild(img);
         }else{
           const link = document.createElement("a");
           link.className = "filelink";
           link.href = url;
-          link.download = rec.name || "附件";
-          link.textContent = `${rec.name || "附件"} · ${fmtSize(rec.size || 0)}`;
+          link.download = m.name || ("附件-" + a.i);
+          link.textContent = `${m.name || "附件"} · ${fmtSize(rec.size || a.size || 0)}`;
           box.appendChild(link);
         }
       }catch(e){
@@ -463,11 +560,11 @@ async function openEntry(id){
       }
     }
 
+    renderList();
     $("reader").style.display = "block";
     $("reader").scrollIntoView({behavior:"smooth"});
   }catch(e){
-    $("status").textContent =
-      "这篇不是用现在这个密码封的——请用封存它时的那个密码。";
+    $("status").textContent = "这篇不是用现在这个密码封的——请用封存它时的那个密码。";
   }
 }
 
@@ -475,58 +572,53 @@ async function deleteEntry(id){
   if(!confirm("删掉这一篇？删掉就找不回来了。")) return;
   saveEntries(loadEntries().filter(e => e.id !== id));
   try{ await idbDelPrefix(`${id}_`); }catch(e){}
+  delete titleCache[id];
   renderList();
   $("reader").style.display = "none";
   clearMedia();
   $("status").textContent = "已删除。";
 }
 
-/* ---------------- 备份 ---------------- */
-async function exportBackup(){
-  const entries = loadEntries();
-  if(!entries.length){ $("status").textContent = "还没有内容可导出。"; return; }
-
-  const withFiles = [];
-  let total = 0;
-  for(const e of entries){
-    const copy = JSON.parse(JSON.stringify(e));
-    copy.files = [];
-    for(const a of (e.attachments || [])){
-      try{
-        const rec = await idbGet(`${e.id}_${a.i}`);
-        if(!rec){ continue; }
-        const bytes = new Uint8Array(rec.ct);
-        total += bytes.length;
-        copy.files.push({
-          i: a.i, name: rec.name, type: rec.type, size: rec.size,
-          iv: rec.iv, data: bytesToB64(bytes)
-        });
-      }catch(err){}
+/* ---------------- 解锁后：解密所有标题（含老条目迁移） ---------------- */
+async function unlockAllTitles(){
+  const list = loadEntries();
+  let migrated = 0;
+  for(const e of list){
+    if(titleCache[e.id] !== undefined) continue;
+    try{
+      const key = await keyForEntry(e);
+      if(e.metaCt){
+        const raw = await crypto.subtle.decrypt(
+          { name:"AES-GCM", iv:unb64(e.metaIv) }, key, unb64(e.metaCt)
+        );
+        const meta = JSON.parse(dec.decode(raw));
+        titleCache[e.id] = meta.title || "";
+      }else if(e.title){
+        // 老版本条目：把明文标题迁移成密文
+        const meta = JSON.stringify({ title: e.title, files: [] });
+        const metaIv = crypto.getRandomValues(new Uint8Array(12));
+        const metaCt = await crypto.subtle.encrypt(
+          { name:"AES-GCM", iv: metaIv }, key, enc.encode(meta)
+        );
+        e.metaIv = b64(metaIv);
+        e.metaCt = b64(metaCt);
+        delete e.title;
+        titleCache[e.id] = meta.title || "";
+        migrated++;
+      }else{
+        titleCache[e.id] = "";
+      }
+    }catch(err){
+      // 这条不是用当前密码封的，保持锁定显示
+      titleCache[e.id] = undefined;
     }
-    withFiles.push(copy);
   }
-
-  if(total > 25 * 1024 * 1024){
-    if(!confirm(`附件总共约 ${fmtSize(total)}，备份文件会很大，导出可能需要一会儿。继续吗？`)) return;
-  }
-
-  $("status").textContent = "正在打包备份…";
-  const payload = {
-    app: "sealed-diary",
-    version: 2,
-    exported_at: new Date().toISOString(),
-    salt: localStorage.getItem(SALT_KEY) || "",
-    entries: withFiles
-  };
-  const blob = new Blob([JSON.stringify(payload)], {type:"application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `封存档_备份_${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  $("status").textContent = "备份已导出（含附件，加密的，没有密码打不开）。";
+  if(migrated) saveEntries(list);
+  renderList();
+  return migrated;
 }
 
+/* ---------------- 备份 ---------------- */
 function bytesToB64(bytes){
   let bin = "";
   const CH = 0x8000;
@@ -540,6 +632,48 @@ function b64ToBytes(s){
   const out = new Uint8Array(bin.length);
   for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+async function exportBackup(){
+  const entries = loadEntries();
+  if(!entries.length){ $("status").textContent = "还没有内容可导出。"; return; }
+
+  const withFiles = [];
+  let total = 0;
+  for(const e of entries){
+    const copy = JSON.parse(JSON.stringify(e));
+    copy.files = [];
+    for(const a of (e.attachments || [])){
+      try{
+        const rec = await idbGet(`${e.id}_${a.i}`);
+        if(!rec) continue;
+        const bytes = new Uint8Array(rec.ct);
+        total += bytes.length;
+        copy.files.push({ i:a.i, size:rec.size, iv:rec.iv, data:bytesToB64(bytes) });
+      }catch(err){}
+    }
+    withFiles.push(copy);
+  }
+
+  if(total > 25 * 1024 * 1024){
+    if(!confirm(`附件总共约 ${fmtSize(total)}，备份会很大，导出可能需要一会儿。继续吗？`)) return;
+  }
+
+  $("status").textContent = "正在打包备份…";
+  const payload = {
+    app: "sealed-diary",
+    version: 3,
+    exported_at: new Date().toISOString(),
+    salt: localStorage.getItem(SALT_KEY) || "",
+    entries: withFiles
+  };
+  const blob = new Blob([JSON.stringify(payload)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `封存档_备份_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  $("status").textContent = "备份已导出（加密的，没有密码打不开）。";
 }
 
 function importBackup(file){
@@ -571,14 +705,11 @@ function importBackup(file){
         if(old && !old.salt && e.salt){ old.salt = e.salt; fixed++; }
       }
 
-      // 附件写回 IndexedDB
       for(const f of files){
         try{
           await idbPut({
             k: `${e.id}_${f.i}`,
             entryId: e.id,
-            name: f.name,
-            type: f.type,
             size: f.size,
             iv: f.iv,
             ct: b64ToBytes(f.data).buffer
@@ -603,44 +734,207 @@ function importBackup(file){
   reader.readAsText(file, "utf-8");
 }
 
-/* ---------------- 事件 ---------------- */
-$("unlock").onclick = async () => {
-  const pwd = $("pwd").value;
-  if(pwd.length < 6){ $("status").textContent = "密码至少 6 位。"; return; }
+/* ---------------- 待办提醒 ---------------- */
+const TODO_KEY = "sealed_todos_v1";
+const TODO_SALT_KEY = "sealed_todo_salt_v1";
+let todoKeyCache = null;
+let todoTitleCache = {};
 
-  // 首次使用：要求输两遍，避免打错
-  const needConfirm = $("pwd2Wrap").style.display !== "none";
-  if(needConfirm){
-    if($("pwd2").value !== pwd){
-      $("status").textContent = "两次输入不一致，再试一次。";
-      $("pwd2").value = "";
-      return;
+function todoSalt(){
+  try{
+    const s = localStorage.getItem(TODO_SALT_KEY);
+    if(s){
+      const a = unb64(s);
+      if(a && a.length >= 8) return a;
     }
+  }catch(e){}
+  const salt = newSalt();
+  try{ localStorage.setItem(TODO_SALT_KEY, b64(salt)); }catch(e){}
+  return salt;
+}
+async function todoKey(){
+  if(!sessionPwd) throw new Error("locked");
+  if(!todoKeyCache) todoKeyCache = await deriveKey(sessionPwd, todoSalt());
+  return todoKeyCache;
+}
+function loadTodos(){
+  try{ return JSON.parse(localStorage.getItem(TODO_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function saveTodos(list){
+  localStorage.setItem(TODO_KEY, JSON.stringify(list));
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+}
+function dayDiff(due){
+  const a = new Date(due + "T00:00:00");
+  const b = new Date(todayStr() + "T00:00:00");
+  return Math.round((a - b) / 86400000);
+}
+function dueLabel(due){
+  const n = dayDiff(due);
+  if(n < 0) return { text: "逾期 " + Math.abs(n) + " 天", cls: "over" };
+  if(n === 0) return { text: "今天到期", cls: "today" };
+  if(n === 1) return { text: "明天到期", cls: "" };
+  return { text: n + " 天后 · " + due, cls: "" };
+}
+
+async function addTodo(){
+  const title = $("todoTitle").value.trim();
+  const due = $("todoDate").value || todayStr();
+  if(!title){ $("status").textContent = "写一下要做什么。"; return; }
+  try{
+    const key = await todoKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, enc.encode(title));
+    const list = loadTodos();
+    const id = hex(crypto.getRandomValues(new Uint8Array(6)));
+    list.push({ id, due, done: false, iv: b64(iv), ct: b64(ct) });
+    list.sort((a, b) => a.due.localeCompare(b.due));
+    saveTodos(list);
+    todoTitleCache[id] = title;
+    $("todoTitle").value = "";
+    await renderTodos();
+    $("status").textContent = "待办已添加。";
+  }catch(e){
+    $("status").textContent = "添加失败：" + (e.message || e);
+  }
+}
+
+async function renderTodos(){
+  const list = loadTodos();
+  const box = $("todoList");
+  const locked = !sessionPwd;
+
+  $("todoForm").style.display = locked ? "none" : "block";
+  $("todoLocked").style.display = locked ? "block" : "none";
+
+  // 顶部到期条（未解锁也能显示数量，不泄露标题）
+  const dueNow = list.filter(t => !t.done && dayDiff(t.due) <= 0);
+  const bar = $("dueBar");
+  if(dueNow.length){
+    bar.style.display = "block";
+    if(locked){
+      bar.innerHTML = "📌 你有 <b>" + dueNow.length + "</b> 件今天到期或已逾期的事（解锁后可见）";
+    }else{
+      const names = dueNow.map(t => todoTitleCache[t.id] || "（未解密）").slice(0, 3);
+      bar.innerHTML = "📌 今天要处理：<b>" + names.map(escapeHtml).join("、") + "</b>" +
+        (dueNow.length > 3 ? " 等 " + dueNow.length + " 件" : "");
+    }
+  }else{
+    bar.style.display = "none";
   }
 
-  $("status").textContent = "正在开锁…";
-  try{
-    await deriveKey(pwd);
-    sessionPwd = pwd;
-  }catch(e){
-    $("status").textContent = "这个浏览器不支持加密功能（可能是用 http 打开的，改用 https 或本地文件）。";
+  if(!list.length){
+    box.innerHTML = '<div class="empty">还没有待办。</div>';
     return;
   }
-  $("pwd").value = "";
-  $("pwd2").value = "";
-  $("pwd2Wrap").style.display = "none";
-  $("status").textContent = needConfirm
-    ? "密码设好了。记住它——忘了就再也打不开这些内容。"
-    : "已解锁。可以写了。";
-  $("writeCard").style.display = "block";
-  $("unlock").disabled = true;
-  $("lock").disabled = false;
-  $("pwd").disabled = true;
-  $("pwd2").disabled = true;
+
+  if(locked){
+    box.innerHTML = '<div class="empty">🔒 共 ' + list.length + " 条待办，解锁后可见。</div>";
+    return;
+  }
+
+  let key;
+  try{ key = await todoKey(); }
+  catch(e){ box.innerHTML = '<div class="empty">解锁后才能查看。</div>'; return; }
+
+  // 解密标题
+  for(const t of list){
+    if(todoTitleCache[t.id] !== undefined) continue;
+    try{
+      const pt = await crypto.subtle.decrypt(
+        { name:"AES-GCM", iv:unb64(t.iv) }, key, unb64(t.ct)
+      );
+      todoTitleCache[t.id] = dec.decode(pt);
+    }catch(e){ todoTitleCache[t.id] = "（这条解不开）"; }
+  }
+
+  box.innerHTML = list.map(t => {
+    const info = dueLabel(t.due);
+    return `
+    <div class="todo">
+      <span class="t">
+        <span class="tt ${t.done ? "done" : ""}">
+          <input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""}>
+          ${escapeHtml(todoTitleCache[t.id] || "")}
+        </span>
+        <span class="meta ${info.cls}">${info.text}</span>
+      </span>
+      <span class="ops"><span class="link danger" data-del-todo="${t.id}">删除</span></span>
+    </div>`;
+  }).join("");
+}
+
+async function toggleTodo(id, done){
+  const list = loadTodos();
+  const t = list.find(x => x.id === id);
+  if(!t) return;
+  t.done = done;
+  saveTodos(list);
+  await renderTodos();
+}
+
+async function deleteTodo(id){
+  if(!confirm("删掉这条待办？")) return;
+  saveTodos(loadTodos().filter(x => x.id !== id));
+  delete todoTitleCache[id];
+  await renderTodos();
+}
+
+/* ---------------- 事件 ---------------- */
+$("unlock").onclick = async () => {
+  try{
+    const pwd = $("pwd").value;
+    if(pwd.length < 6){ $("status").textContent = "密码至少 6 位。"; return; }
+
+    const needConfirm = $("pwd2Wrap").style.display !== "none";
+    if(needConfirm){
+      if(!$("pwd2").value){ $("status").textContent = "请在下面再输一次同样的密码。"; return; }
+      if($("pwd2").value !== pwd){
+        $("status").textContent = "两次输入不一致，再试一次。";
+        $("pwd2").value = "";
+        return;
+      }
+    }
+
+    $("status").textContent = "正在开锁…";
+    await cryptoReady();
+    sessionPwd = pwd;
+    sessionKeyCache = {};
+
+    const migrated = await unlockAllTitles();
+    todoKeyCache = null;
+    todoTitleCache = {};
+    await renderTodos();
+
+    $("pwd").value = "";
+    $("pwd2").value = "";
+    $("pwd2Wrap").style.display = "none";
+    $("writeCard").style.display = "block";
+    $("unlock").disabled = true;
+    $("lock").disabled = false;
+    $("pwd").disabled = true;
+    $("pwd2").disabled = true;
+
+    let msg = needConfirm
+      ? "密码设好了。记住它——忘了就再也打不开这些内容。"
+      : "已解锁，标题已显示。";
+    if(migrated) msg += `（已把 ${migrated} 篇旧标题加密）`;
+    $("status").textContent = msg;
+  }catch(e){
+    $("status").textContent =
+      "打不开的原因：" + (e && e.message ? e.message : e) +
+      "（如果是 http 打开的，浏览器会禁用加密，需要 https 或本地文件）";
+  }
 };
 
 $("lock").onclick = () => {
-  sessionPwd = null;
+  clearSession();
   pendingFiles = [];
   renderPending();
   $("writeCard").style.display = "none";
@@ -651,7 +945,11 @@ $("lock").onclick = () => {
   $("pwd").disabled = false;
   $("pwd2").disabled = false;
   $("pwd2Wrap").style.display = loadEntries().length ? "none" : "block";
-  $("status").textContent = "已锁上。";
+  renderList();
+  todoKeyCache = null;
+  todoTitleCache = {};
+  renderTodos();
+  $("status").textContent = "已锁上。标题也一起藏起来了。";
 };
 
 $("pickBtn").onclick = () => $("fileInput").click();
@@ -664,9 +962,7 @@ $("fileInput").onchange = e => {
     pendingFiles.push(f);
   }
   renderPending();
-  if(skipped){
-    $("status").textContent = `有 ${skipped} 个文件超过 8 MB，没有加入。`;
-  }
+  if(skipped) $("status").textContent = `有 ${skipped} 个文件超过 8 MB，没有加入。`;
   e.target.value = "";
 };
 
@@ -704,9 +1000,20 @@ $("list").addEventListener("click", e => {
   if(del) deleteEntry(del);
 });
 
-renderList();
+$("todoAdd").onclick = addTodo;
 
-// 首次使用（还没有任何条目）→ 显示“再输一次”，避免密码打错
+$("todoList").addEventListener("click", e => {
+  const delTodo = e.target.getAttribute("data-del-todo");
+  if(delTodo){ deleteTodo(delTodo); }
+});
+$("todoList").addEventListener("change", e => {
+  const done = e.target.getAttribute("data-done");
+  if(done){ toggleTodo(done, e.target.checked); }
+});
+
+renderList();
+$("todoDate").value = todayStr();
+renderTodos();
 if(!loadEntries().length){
   $("pwd2Wrap").style.display = "block";
   $("unlock").textContent = "设置密码并解锁";
