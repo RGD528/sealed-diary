@@ -6,8 +6,11 @@
 <title>待办</title>
 <style>
   :root{
-    --ink:#2b2b2b; --sub:#8a8a8a; --line:#e6e2db; --bg:#faf8f4; --card:#fff;
-    --accent:#7a6a55; --danger:#a33; --warn:#8a5a1a;
+    --ink:#1c1c1c;          /* 标题等最关键的 */
+    --ink2:#3a3a3a;         /* 日期、细节等重要信息 */
+    --sub:#707070;          /* 辅助说明 */
+    --line:#e2ddd4; --bg:#faf8f4; --card:#fff;
+    --accent:#6d5c46; --danger:#9e2b2b; --warn:#7a4c12;
   }
   *{box-sizing:border-box}
   body{
@@ -24,7 +27,7 @@
   }
   input[type=text], input[type=date], input[type=time]{
     border:1px solid var(--line); border-radius:3px; padding:9px 11px;
-    font-size:15px; font-family:inherit; color:var(--ink); background:#fff; outline:none;
+    font-size:15px; font-family:inherit; color:var(--ink); background:#fff; outline:none; font-weight:500;
     width:100%;
   }
   input:focus{border-color:var(--accent)}
@@ -41,7 +44,7 @@
   .hint{font-size:12px; color:var(--sub); margin-top:8px; line-height:1.8}
   .status{font-size:13px; color:var(--accent); margin-top:8px; min-height:18px}
   .duebar{
-    background:#fff4e5; border:1px solid #f2d3a0; color:var(--warn);
+    background:#fff4e5; border:1px solid #e8c48e; color:#6b3f0c; font-weight:500;
     border-radius:4px; padding:11px 13px; font-size:13px; line-height:1.9;
     margin-bottom:12px;
   }
@@ -53,14 +56,14 @@
   .item:last-child{border-bottom:none}
   .item .box{flex:0 0 auto; padding-top:3px}
   .item .main{flex:1; min-width:0}
-  .item .t{font-size:15px; line-height:1.5}
+  .item .t{font-size:16px; line-height:1.55; color:var(--ink); font-weight:600}
   .item .t.done{text-decoration:line-through; color:var(--sub)}
-  .when{font-size:12px; color:var(--sub); margin-top:2px}
+  .when{font-size:13px; color:var(--ink2); margin-top:3px; font-weight:500}
   .when.over{color:var(--danger); font-weight:bold}
   .when.today{color:var(--warn); font-weight:bold}
   .when.soon{color:var(--accent)}
-  .tip{font-size:12px; color:var(--sub); margin-top:3px}
-  .tag{font-size:11px; color:var(--accent); border:1px solid var(--line); border-radius:10px; padding:0 7px; margin-left:6px}
+  .tip{font-size:13px; color:var(--ink2); margin-top:4px; line-height:1.6}
+  .tag{font-size:11px; color:#5a4a36; border:1px solid #cdbfa8; background:#f6f1e6; border-radius:10px; padding:1px 8px; margin-left:6px}
   .tools{flex:0 0 auto; display:flex; gap:10px; padding-top:2px}
   .ico{color:var(--accent); cursor:pointer; font-size:13px}
   .ico.del{color:var(--danger)}
@@ -75,6 +78,48 @@
   summary{font-size:12px; color:var(--sub); cursor:pointer; outline:none}
   details .hint{margin-top:8px}
   .filehide{display:none}
+  /* 步骤与想法 */
+  .subtoggle{font-size:12.5px; color:var(--accent); cursor:pointer; margin-top:6px; display:block; font-weight:600}
+  .submini{font-size:11.5px; color:var(--sub); margin-left:0; display:block}
+  .steps{
+    margin-top:8px; padding:10px 10px 6px; background:#FBF9F4;
+    border:1px solid var(--line); border-radius:4px;
+  }
+  .steprow{display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13px; color:var(--ink2)}
+  .steprow.done .steptext{text-decoration:line-through; color:var(--sub)}
+  .steptext{flex:1}
+  .stepdel{color:var(--danger); cursor:pointer; font-size:12px}
+  .stepadd{display:flex; gap:6px; margin-top:6px}
+  .stepadd input{font-size:12px; padding:6px 8px}
+  .notebox{margin-top:10px}
+  .notebox label{font-size:12px; color:var(--ink2); display:block; margin-bottom:4px; font-weight:600}
+  .notebox textarea{
+    width:100%; min-height:64px; font-family:inherit; font-size:13px; line-height:1.7;
+    border:1px solid var(--line); border-radius:3px; padding:8px 10px; resize:vertical; outline:none;
+  }
+  .notebox textarea:focus{border-color:var(--accent)}
+
+  /* 回看卡片 */
+  .roll{background:#F7F4EC; border:1px solid #E6DFD0; border-radius:4px; padding:14px; margin-bottom:12px}
+  .roll h3{margin:0 0 4px; font-size:14px; font-weight:normal; color:var(--accent)}
+  .roll .sub2{font-size:13px; color:var(--ink2); margin-bottom:10px}
+  .roll .ritem{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed #E6DFD0}
+  .roll .ritem:last-child{border-bottom:none}
+  .roll .rname{flex:1; font-size:15px; color:var(--ink); font-weight:600}
+  .roll .rwhen{font-size:11px; color:var(--danger)}
+  .roll .racts{white-space:nowrap}
+  .roll button{font-size:12px; padding:5px 10px; border-radius:3px}
+  .roll .done{border-color:var(--accent); background:var(--accent); color:#fff}
+  .roll .move{border-color:var(--line); background:#fff; color:var(--sub)}
+  /* 进度条 */
+  .proghead{display:flex; justify-content:space-between; align-items:baseline}
+  .progtitle{font-size:14px; color:var(--ink2); font-weight:600}
+  .prognum{font-size:26px; letter-spacing:1px}
+  .prognum small{font-size:13px; color:var(--sub); margin-left:4px}
+  .progtrack{height:10px; background:#eee8dd; border-radius:5px; overflow:hidden; margin-top:8px}
+  .progtrack > i{display:block; height:100%; background:var(--accent); transition:width .3s}
+  .progtrack.over > i{background:var(--danger)}
+  .progfoot{font-size:12px; color:var(--ink2); margin-top:6px; display:flex; justify-content:space-between}
 </style>
 <script>
 window.addEventListener("error", function(ev){
@@ -101,6 +146,38 @@ window.addEventListener("error", function(ev){
 
   <div class="duebar" id="dueBar" style="display:none"></div>
 
+  <div class="roll" id="rollCard" style="display:none">
+    <h3 id="rollTitle">回看一下</h3>
+    <div class="sub2" id="rollSub">这几件还没打勾，做完了吗？</div>
+    <div id="rollList"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="rollCopy" class="ghost tiny">复制今日完成情况</button>
+      <span class="hint" style="margin:0">粘给知夏，她能陪你复盘</span>
+    </div>
+  </div>
+
+  <div class="card" id="progCard">
+    <div class="proghead">
+      <span class="progtitle">进度</span>
+      <span class="progfoot2" id="progAddBtn" style="font-size:12px;color:var(--accent);cursor:pointer">+ 添加一条</span>
+    </div>
+    <div id="progList" style="margin-top:10px"></div>
+    <div id="progForm" style="display:none;margin-top:12px">
+      <div class="row" style="margin-top:0">
+        <input id="progLabel" type="text" placeholder="这一段叫什么（如：期末周 / 数学建模报名）" maxlength="14">
+      </div>
+      <div class="row">
+        <input id="progStart" type="date" style="flex:1;min-width:130px">
+        <input id="progEnd" type="date" style="flex:1;min-width:130px">
+      </div>
+      <div class="row">
+        <button id="progSave" class="tiny">保存</button>
+        <button id="progCancel" class="ghost tiny">取消</button>
+        <span class="hint" style="margin:0" id="progFormHint"></span>
+      </div>
+    </div>
+  </div>
+
   <div class="card">
     <input id="tTitle" type="text" placeholder="要做什么（如：交实验报告）" maxlength="40">
     <div class="row">
@@ -112,18 +189,33 @@ window.addEventListener("error", function(ev){
       <span class="hint" style="margin:0">回车也能加</span>
     </div>
     <details>
-      <summary>更多选项（和什么有关、给自己一句提示）</summary>
+      <summary>目标与细节（做这件事为了什么、要注意什么）</summary>
       <div class="row">
-        <input id="tTopic" class="grow" type="text" placeholder="和什么有关（如：奖学金）" maxlength="16">
+        <input id="tTopic" class="grow" type="text" placeholder="目标是什么（如：拿到奖学金 / 期末 90 分）" maxlength="24">
       </div>
       <div class="row">
-        <input id="tHint" class="grow" type="text" placeholder="给自己的提示（留空会自动给一句）" maxlength="60">
+        <input id="tHint" class="grow" type="text" placeholder="细节提示（如：要带成绩单原件、蓝底照片）" maxlength="60">
       </div>
     </details>
     <div class="status" id="status"></div>
   </div>
 
   <div class="card">
+    <details id="bulkBox" style="margin-bottom:10px">
+      <summary>批量导入（把待办清单里的内容粘进来）</summary>
+      <div class="hint" style="margin-top:8px">
+        每行一条，行里带日期即可。例如：<br>
+        12月14日 交实验报告<br>
+        12月15日 20:00 报名微专业
+      </div>
+      <textarea id="bulkText" style="width:100%;min-height:120px;margin-top:8px;font-size:13px;line-height:1.7;border:1px solid var(--line);border-radius:3px;padding:9px 11px;font-family:inherit" placeholder="把清单整段粘在这里…"></textarea>
+      <div class="row">
+        <button id="bulkParse" class="ghost tiny">解析并预览</button>
+        <button id="bulkImport" class="tiny" disabled>确认导入</button>
+      </div>
+      <div id="bulkPreview" class="hint"></div>
+    </details>
+
     <div class="filters" id="filter">
       <span data-f="todo" class="on">未完成</span>
       <span data-f="all">全部</span>
@@ -151,7 +243,7 @@ window.addEventListener("error", function(ev){
   </div>
 
   <div class="lead" style="text-align:center;font-size:11px;margin-top:4px">
-    v5 · 精确到分钟 · 可导入手机日历 · 微信环境提示
+    v14 · 步骤与想法 · 批量导入 · 进度条
   </div>
 </div>
 
@@ -286,11 +378,14 @@ function render(){
     return `
     <div class="item">
       <span class="box"><input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""}></span>
-      <span class="main">
-        <span class="t ${t.done ? "done" : ""}">${escapeHtml(t.title)}${t.topic ? '<span class="tag">' + escapeHtml(t.topic) + "</span>" : ""}</span>
+      <div class="main">
+        <span class="t ${t.done ? "done" : ""}">${escapeHtml(t.title)}${t.topic ? '<span class="tag">目标·' + escapeHtml(t.topic) + "</span>" : ""}</span>
         <div class="when ${w.cls}">${w.text}</div>
-        <div class="tip">${escapeHtml(tip)}</div>
-      </span>
+        <div class="tip">${t.hint ? "细节：" + escapeHtml(t.hint) : escapeHtml(tip)}</div>
+        <span class="subtoggle" data-expand="${t.id}">${expandedIds.has(t.id) ? "▾" : "▸"} 步骤与想法</span>
+        <span class="submini">${subSummary(t)}</span>
+        ${expandedIds.has(t.id) ? stepBlock(t) : ""}
+      </div>
       <span class="tools">
         <span class="ico" data-ics="${t.id}" title="加到日历">📅</span>
         <span class="ico del" data-del="${t.id}">✕</span>
@@ -298,6 +393,133 @@ function render(){
     </div>`;
   }).join("");
 }
+
+/* ---------- 步骤与想法 ---------- */
+var expandedIds = new Set();
+
+function subSummary(t){
+  var n = (t.steps || []).length;
+  var hasNote = !!(t.notes && t.notes.trim());
+  if(!n && !hasNote) return "";
+  var parts = [];
+  if(n){
+    var doneN = (t.steps || []).filter(function(x){ return x.done; }).length;
+    parts.push("步骤 " + doneN + "/" + n);
+  }
+  if(hasNote) parts.push("有想法");
+  return parts.join(" · ");
+}
+
+function stepBlock(t){
+  var steps = t.steps || [];
+  var rows = steps.map(function(st){
+    return '<div class="steprow ' + (st.done ? "done" : "") + '">' +
+      '<input type="checkbox" data-stepdone="' + t.id + '" data-stepid="' + st.id + '"' +
+        (st.done ? " checked" : "") + '>' +
+      '<span class="steptext">' + escapeHtml(st.text) + '</span>' +
+      '<span class="stepdel" data-stepdel="' + t.id + '" data-stepid="' + st.id + '">✕</span>' +
+    '</div>';
+  }).join("");
+
+  if(!steps.length){
+    rows = '<div style="font-size:12px;color:var(--sub);padding:4px 0">还没有步骤。想到什么就先记下，哪怕只有一句。</div>';
+  }
+
+  return '<div class="steps">' +
+    rows +
+    '<div class="stepadd">' +
+      '<input data-stepinput="' + t.id + '" type="text" placeholder="加一步（如：先找辅导员问清楚）" maxlength="40" style="flex:1">' +
+      '<button class="ghost tiny" data-stepadd="' + t.id + '">加</button>' +
+    '</div>' +
+    '<div class="notebox">' +
+      '<label>当时的想法 / 要注意的事</label>' +
+      '<textarea data-note="' + t.id + '" placeholder="现在想到什么就写什么，以后回来看能想起来">' +
+        escapeHtml(t.notes || "") +
+      '</textarea>' +
+    '</div>' +
+  '</div>';
+}
+
+function findTask(id){
+  return loadTodos().find(function(x){ return x.id === id; });
+}
+
+function updateTask(id, fn){
+  var list = loadTodos();
+  var t = list.find(function(x){ return x.id === id; });
+  if(!t) return;
+  fn(t);
+  saveTodos(list);
+}
+
+$("list").addEventListener("click", function(e){
+  // 展开 / 收起
+  var exp = e.target.getAttribute("data-expand");
+  if(exp){
+    if(expandedIds.has(exp)) expandedIds.delete(exp);
+    else expandedIds.add(exp);
+    render();
+    return;
+  }
+  // 加一步
+  var addId = e.target.getAttribute("data-stepadd");
+  if(addId){
+    var inp = document.querySelector('input[data-stepinput="' + addId + '"]');
+    var txt = inp ? (inp.value || "").trim() : "";
+    if(!txt) return;
+    updateTask(addId, function(t){
+      if(!t.steps) t.steps = [];
+      t.steps.push({ id: String(Date.now()) + Math.random().toString(16).slice(2, 6), text: txt, done: false });
+    });
+    render();
+    return;
+  }
+  // 删一步
+  var delId = e.target.getAttribute("data-stepdel");
+  var delStep = e.target.getAttribute("data-stepid");
+  if(delId && delStep){
+    updateTask(delId, function(t){
+      t.steps = (t.steps || []).filter(function(x){ return x.id !== delStep; });
+    });
+    render();
+    return;
+  }
+});
+
+// 步骤勾选
+$("list").addEventListener("change", function(e){
+  var doneId = e.target.getAttribute("data-stepdone");
+  var stepId = e.target.getAttribute("data-stepid");
+  if(doneId && stepId){
+    updateTask(doneId, function(t){
+      var st = (t.steps || []).find(function(x){ return x.id === stepId; });
+      if(st) st.done = e.target.checked;
+    });
+    render();
+  }
+});
+
+// 想法自动保存（不重绘，避免打断输入）
+var noteTimer = null;
+$("list").addEventListener("input", function(e){
+  var nid = e.target.getAttribute("data-note");
+  if(!nid) return;
+  var val = e.target.value;
+  if(noteTimer) clearTimeout(noteTimer);
+  noteTimer = setTimeout(function(){
+    updateTask(nid, function(t){ t.notes = val; });
+  }, 600);
+});
+
+// 输入步骤按回车 = 添加
+$("list").addEventListener("keydown", function(e){
+  if(e.key !== "Enter") return;
+  var sid = e.target.getAttribute("data-stepinput");
+  if(!sid) return;
+  e.preventDefault();
+  var btn = document.querySelector('button[data-stepadd="' + sid + '"]');
+  if(btn) btn.click();
+});
 
 /* ---------- 日历导出 ---------- */
 function icsEscape(s){
@@ -457,7 +679,499 @@ $("importFile").onchange = e => {
 /* 初始化 */
 $("tDate").value = todayStr();
 render();
-setInterval(render, 60000);
+renderRoll();
+setInterval(function(){ render(); renderRoll(); }, 60000);
+
+/* ---------- 回看：逾期未完成的任务 ---------- */
+function renderRoll(){
+  var all = sortTodos(loadTodos());
+  var overdue = all.filter(function(t){
+    return !t.done && dayDiffOf(t) < 0;
+  });
+  var card = $("rollCard");
+  if(!overdue.length){ card.style.display = "none"; return; }
+
+  card.style.display = "block";
+  $("rollTitle").textContent = "回看一下";
+  $("rollSub").textContent = "有 " + overdue.length + " 件已经过了时间还没打勾，做完了吗？";
+
+  $("rollList").innerHTML = overdue.slice(0, 6).map(function(t){
+    var d = Math.abs(dayDiffOf(t));
+    return '<div class="ritem">' +
+      '<span class="rname">' + escapeHtml(t.title) +
+        '<span class="rwhen"> · 过了 ' + d + ' 天</span></span>' +
+      '<span class="racts">' +
+        '<button class="done" data-rok="' + t.id + '">做完了</button> ' +
+        '<button class="move" data-rmv="' + t.id + '">改到明天</button>' +
+      '</span></div>';
+  }).join("");
+}
+
+function dayDiffOf(t){
+  return Math.round(
+    (new Date(t.due + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000
+  );
+}
+
+$("rollList").addEventListener("click", function(e){
+  var okId = e.target.getAttribute("data-rok");
+  var mvId = e.target.getAttribute("data-rmv");
+
+  if(okId){
+    var list = loadTodos();
+    var t = list.find(function(x){ return x.id === okId; });
+    if(t){ t.done = true; saveTodos(list); }
+    render(); renderRoll();
+    $("status").textContent = "打勾了。这一步比什么都重要。";
+    return;
+  }
+
+  if(mvId){
+    var l2 = loadTodos();
+    var t2 = l2.find(function(x){ return x.id === mvId; });
+    if(t2){
+      var d = new Date(todayStr() + "T00:00:00");
+      d.setDate(d.getDate() + 1);
+      t2.due = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      saveTodos(sortTodos(l2));
+    }
+    render(); renderRoll();
+    $("status").textContent = "挪到明天了。";
+    return;
+  }
+});
+
+$("rollCopy").onclick = function(){
+  var p = loadProg();
+  var all = sortTodos(loadTodos());
+  var today = todayStr();
+  var doneToday = all.filter(function(t){ return t.done; }).slice(0, 8);
+  var open = all.filter(function(t){ return !t.done; });
+
+  var lines = [];
+  lines.push("我这边的待办情况（" + today + "，距" + p.label + "还有 " +
+    Math.max(0, Math.ceil((new Date(p.end + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000)) + " 天）：");
+  if(doneToday.length){
+    lines.push("已经做完：" + doneToday.map(function(t){ return t.title; }).join("、"));
+  }
+  if(open.length){
+    lines.push("还没做：" + open.slice(0, 8).map(function(t){
+      return t.title + "（" + t.due + "）";
+    }).join("、"));
+  }
+  if(!doneToday.length && !open.length) lines.push("目前没有待办。");
+
+  var text = lines.join("\n");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      $("status").textContent = "已复制，粘到和知夏的对话里就行。";
+    }, function(){
+      fallbackCopy(text);
+    });
+  }else{
+    fallbackCopy(text);
+  }
+};
+
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand("copy"); $("status").textContent = "已复制。"; }
+  catch(e){ $("status").textContent = "复制失败，请手动选择文本。"; }
+  document.body.removeChild(ta);
+}
+
+/* 新的批量导入解析：先按「·」切条目，再逐条解析；无日期的进待补区 */
+var bulkParsed = { items: [], skipped: [] };
+
+function bulkClean(text){
+  var t = String(text || "");
+  // 去掉网址
+  t = t.replace(/https?:\/\/\S+/g, " ");
+  // 去掉括号里的操作说明
+  t = t.replace(/[（(][^）)]*(批量导入|粘贴|解析|确认|打开后)[^）)]*[）)]/g, " ");
+  // 去掉开头的寒暄
+  t = t.replace(/^[^·•●]{0,60}?(?=[·•●])/, "");
+  // 去掉末尾的询问
+  t = t.replace(/[。！!？?]?\s*(你看看|你看这样|这样可以吗|不行的话|需要我|要不要我)[\s\S]*$/, "");
+  t = t.replace(/(只有写了日期的才能导入|没日期的记得|粘过去|粘到待办页)[\s\S]*?([·•●]|$)/g, "$2");
+  return t;
+}
+
+function bulkSplit(text){
+  var t = bulkClean(text);
+  var marks = (t.match(/[·•●]/g) || []).length;
+  var parts;
+  if(marks >= 1){
+    parts = t.split(/[·•●]/);
+  }else{
+    parts = t.split(/\n/);
+  }
+  return parts.map(function(x){ return String(x || "").trim(); }).filter(Boolean);
+}
+
+var BULK_GROUP = /^(近三天|近几天|这两天|今天|明天|后天|本周|这周|本周内|这周内|这个月|本月|今年|这一年|以后|之后|日期未定|时间未定|未定|待定|其他)[:：]?$/;
+
+function bulkParseOne(seg){
+  var s = seg.replace(/^[\s\-—:：,，。;；]+/, "").trim();
+  if(!s) return null;
+  if(BULK_GROUP.test(s)) return null;
+  if(/^(2026|2027)年?无待办/.test(s)) return null;
+
+  var due = null, time = "";
+
+  // 日期：2026-12-14 / 2026/12/14
+  var m = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if(m){
+    due = m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]);
+    s = s.replace(m[0], " ");
+  }else{
+    // 日期：12月14日 / 12月14号
+    var m2 = s.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]\s*(?:前|之前|以前|左右)?/);
+    if(m2){
+      var mo = +m2[1], da = +m2[2];
+      var y = new Date().getFullYear();
+      var probe = new Date(y, mo - 1, da);
+      if(probe - new Date() < -30 * 86400000) y = y + 1;
+      due = y + "-" + pad(mo) + "-" + pad(da);
+      s = s.replace(m2[0], " ");
+    }
+  }
+
+  // 时间：20:00
+  var mt = s.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
+  if(mt){
+    time = pad(+mt[1]) + ":" + mt[2];
+    s = s.replace(mt[0], " ");
+  }
+
+  // 目标 / 细节
+  var topic = "", hint = "";
+  var mi = s.search(/细节\s*[:：]/);
+  var mg = s.search(/目标\s*[:：]/);
+
+  if(mi >= 0){
+    hint = s.slice(mi).replace(/^细节\s*[:：]\s*/, "").trim();
+    s = s.slice(0, mi);
+  }
+  if(mg >= 0){
+    topic = s.slice(mg).replace(/^目标\s*[:：]\s*/, "").trim();
+    s = s.slice(0, mg);
+  }
+  if(hint && topic && hint.indexOf(topic) === 0) hint = hint.slice(topic.length).trim();
+
+  var TAIL = /\s*(近三天|近几天|这两天|本周内|本周|这周内|这周|这个月|本月|今年|这一年|以后|之后|日期未定|时间未定|待定)\s*$/;
+  topic = topic.replace(TAIL, "").trim();
+  hint = hint.replace(TAIL, "").trim();
+
+  var title = s.replace(/\s+/g, " ").replace(/^[\s\-—,，。;；]+|[\s]+$/g, "").trim();
+  if(!title) return null;
+  // 标题里如果还残留分组词，去掉
+  title = title.replace(/^(近三天|近几天|本周|这周|本周内|这周内|这个月|本月|今年|这一年|以后|之后|日期未定)\s*/, "").trim();
+  title = title.replace(/^\d{1,2}\s*月(内|底|初|中)\s*/, "").trim();
+  title = title.replace(/\s*(近三天|本周|这周|这个月|本月|日期未定)\s*$/, "").trim();
+  if(!title) return null;
+
+  return {
+    title: title.slice(0, 40),
+    due: due,
+    time: time,
+    topic: topic.slice(0, 24),
+    hint: hint.slice(0, 60)
+  };
+}
+
+function parseBulk(text){
+  var segs = bulkSplit(text);
+  var items = [], skipped = [];
+  for(var i = 0; i < segs.length; i++){
+    var one = bulkParseOne(segs[i]);
+    if(!one) continue;
+    if(one.due) items.push(one);
+    else skipped.push(one);
+  }
+  return { items: items, skipped: skipped };
+}
+
+function tomorrowStr(){
+  var d = new Date(todayStr() + "T00:00:00");
+  d.setDate(d.getDate() + 1);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+function renderBulkPreview(){
+  var box = $("bulkPreview");
+  var items = bulkParsed.items || [];
+  var skipped = bulkParsed.skipped || [];
+
+  if(!items.length && !skipped.length){
+    box.innerHTML = "<span style='color:#9e2b2b'>没认出条目。请确认每行都写了日期，例如「12月14日 交实验报告」。</span>";
+    $("bulkImport").disabled = true;
+    return;
+  }
+
+  var html = "";
+  if(items.length){
+    html += "<span style='color:#1c1c1c;font-size:14px;font-weight:600'>可以导入 " +
+      items.length + " 条</span>" +
+      "<br><span style='color:#707070;font-size:12px'>目标、细节可以不填。</span>" +
+      items.map(function(x, i){
+        var needTime = !x.time && (x.due === todayStr() || x.due === tomorrowStr());
+        var timeBox = needTime
+          ? '<div class="row" style="margin-top:4px">' +
+              '<span style="font-size:12px;color:#a33">这条没有时刻，闹钟不知道几点响：</span>' +
+              '<input data-btim="' + i + '" type="time" style="width:120px;font-size:12px;padding:6px 8px">' +
+            '</div>'
+          : "";
+        return '<div style="margin-top:10px">' +
+          '<span style="color:#1c1c1c;font-size:14px;font-weight:600">' + escapeHtml(x.title) + '</span>' +
+          '　<span style="color:#3a3a3a;font-size:13px;font-weight:500">' + x.due + (x.time ? " " + x.time : "") + "</span>" +
+          timeBox +
+          '<div class="row" style="margin-top:4px">' +
+            '<input data-bt="' + i + '" type="text" placeholder="目标（可不填）" maxlength="24"' +
+              ' style="flex:1;min-width:104px;font-size:12px;padding:6px 8px">' +
+            '<input data-bh="' + i + '" type="text" placeholder="细节（可不填）" maxlength="60"' +
+              ' style="flex:1;min-width:104px;font-size:12px;padding:6px 8px">' +
+          '</div>' +
+        '</div>';
+      }).join("");
+  }
+
+  if(skipped.length){
+    html += '<div style="margin-top:14px;color:#9e2b2b;font-size:13px;font-weight:600">下面 ' + skipped.length +
+      ' 条没写日期，补上才能设提醒<span style="font-weight:400;color:#707070">（长远的事可以先不补）</span>：</div>' +
+      skipped.map(function(x, i){
+        return '<div style="margin-top:8px">' +
+          '<span style="color:#1c1c1c;font-size:14px;font-weight:600">' + escapeHtml(x.title) + '</span>' +
+          (x.topic ? '　<span style="color:#3a3a3a;font-size:13px">目标：' + escapeHtml(x.topic) + "</span>" : "") +
+          '<div class="row" style="margin-top:4px">' +
+            '<input data-bd="' + i + '" type="date" style="flex:1;min-width:120px;font-size:12px;padding:6px 8px">' +
+            '<input data-btm="' + i + '" type="time" style="width:110px;font-size:12px;padding:6px 8px">' +
+          '</div>' +
+        '</div>';
+      }).join("");
+  }
+
+  box.innerHTML = html;
+  $("bulkImport").disabled = !(items.length || skipped.length);
+}
+
+$("bulkParse").onclick = function(){
+  bulkParsed = parseBulk($("bulkText").value);
+  renderBulkPreview();
+};
+
+$("bulkImport").onclick = function(){
+  var items = bulkParsed.items || [];
+  var skipped = bulkParsed.skipped || [];
+  if(!items.length && !skipped.length) return;
+
+  var box = $("bulkPreview");
+
+  // 读可选的目标 / 细节
+  var tIn = box.querySelectorAll("input[data-bt]");
+  var hIn = box.querySelectorAll("input[data-bh]");
+  var topics = {}, hints = {};
+  for(var i = 0; i < tIn.length; i++) topics[tIn[i].getAttribute("data-bt")] = (tIn[i].value || "").trim();
+  for(var j = 0; j < hIn.length; j++) hints[hIn[j].getAttribute("data-bh")] = (hIn[j].value || "").trim();
+
+  // 读补填的日期 / 时间
+  var tIn2 = box.querySelectorAll("input[data-btim]");
+  var itemTimes = {};
+  for(var t2 = 0; t2 < tIn2.length; t2++) itemTimes[tIn2[t2].getAttribute("data-btim")] = tIn2[t2].value;
+
+  var dIn = box.querySelectorAll("input[data-bd]");
+  var tmIn = box.querySelectorAll("input[data-btm]");
+  var filledDates = {}, filledTimes = {};
+  for(var k = 0; k < dIn.length; k++) filledDates[dIn[k].getAttribute("data-bd")] = dIn[k].value;
+  for(var q = 0; q < tmIn.length; q++) filledTimes[tmIn[q].getAttribute("data-btm")] = tmIn[q].value;
+
+  var list = loadTodos();
+  var prevCount = list.length;
+  var addedNoDate = 0;
+
+  items.forEach(function(x, idx){
+    list.push({
+      id: String(Date.now()) + Math.random().toString(16).slice(2, 8) + idx,
+      title: x.title,
+      due: x.due,
+      time: itemTimes[String(idx)] || x.time,
+      topic: topics[String(idx)] || x.topic || "",
+      hint: hints[String(idx)] || x.hint || "",
+      done: false
+    });
+  });
+
+  skipped.forEach(function(x, idx){
+    var d = filledDates[String(idx)] || "";
+    if(!d){ addedNoDate++; return; }
+    list.push({
+      id: String(Date.now()) + Math.random().toString(16).slice(2, 8) + "s" + idx,
+      title: x.title,
+      due: d,
+      time: filledTimes[String(idx)] || "",
+      topic: x.topic || "",
+      hint: x.hint || "",
+      done: false
+    });
+  });
+
+  if(addedNoDate > 0){
+    var go = confirm("有 " + addedNoDate + " 条没填日期，导入后不会提醒你。\n\n要回去补日期吗？\n（点「确定」回去补，点「取消」先不导入它们）");
+    if(go){
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      $("status").textContent = "在上面给这几条选个日期，再点「确认导入」。";
+      return;
+    }
+  }
+
+  saveTodos(sortTodos(list));
+  var added = list.length - prevCount;
+  bulkParsed = { items: [], skipped: [] };
+  $("bulkText").value = "";
+  box.innerHTML = "";
+  $("bulkImport").disabled = true;
+  $("bulkBox").open = false;
+  render();
+  renderRoll();
+  $("status").textContent = "已导入 " + added + " 条。点那条右边的 📅 可导出到日历。";
+};
+
+/* ---------- 进度条（可多条） ---------- */
+const PROG_KEY = "progress_list_v1";
+const PROG_KEY_OLD = "progress_v1";
+var editingId = null;
+
+function loadProgs(){
+  try{
+    var arr = JSON.parse(localStorage.getItem(PROG_KEY) || "null");
+    if(Array.isArray(arr)) return arr;
+  }catch(e){}
+  // 兼容旧版单条
+  try{
+    var old = JSON.parse(localStorage.getItem(PROG_KEY_OLD) || "null");
+    if(old && old.end){
+      var one = [{ id: "p1", label: old.label || "期末", start: old.start || "2026-09-01", end: old.end }];
+      saveProgs(one);
+      return one;
+    }
+  }catch(e){}
+  return [{ id: "p1", label: "期末周", start: "2026-09-01", end: "2027-01-10" }];
+}
+
+function saveProgs(arr){
+  try{ localStorage.setItem(PROG_KEY, JSON.stringify(arr)); }catch(e){}
+}
+
+function dayLeft(endStr){
+  return Math.ceil((new Date(endStr + "T00:00:00") - new Date()) / 86400000);
+}
+
+function renderProgs(){
+  var list = loadProgs();
+  var box = $("progList");
+
+  if(!list.length){
+    box.innerHTML = '<div class="hint" style="margin:0">还没有设置。点右上角「+ 添加一条」。</div>';
+    return;
+  }
+
+  box.innerHTML = list.map(function(p){
+    var t0 = new Date(p.start + "T00:00:00");
+    var t1 = new Date(p.end + "T00:00:00");
+    var ok = !isNaN(t0.getTime()) && !isNaN(t1.getTime()) && t1 > t0;
+    var pct = 0, left = 0, bad = false;
+
+    if(ok){
+      pct = Math.max(0, Math.min(100, (new Date() - t0) / (t1 - t0) * 100));
+      left = dayLeft(p.end);
+      bad = left <= 3;
+    }
+
+    var numTxt = !ok ? "—" : (left > 0 ? left + ' <small>天</small>'
+                : (left === 0 ? '今天' : '已过'));
+
+    return '<div class="progitem" style="margin-bottom:14px">' +
+      '<div class="proghead">' +
+        '<span class="progtitle">' + escapeHtml(p.label) + '</span>' +
+        '<span class="prognum" style="font-size:20px">' + numTxt + '</span>' +
+      '</div>' +
+      '<div class="progtrack' + (bad ? ' over' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<div class="progfoot">' +
+        '<span>' + (ok ? (t0.getMonth()+1) + "月" + t0.getDate() + "日 → " +
+                     (t1.getMonth()+1) + "月" + t1.getDate() + "日" : "日期有误") +
+          '　已过 ' + Math.round(pct) + '%</span>' +
+        '<span>' +
+          '<span class="link" data-pedit="' + p.id + '" style="margin-right:10px">改</span>' +
+          '<span class="link danger" data-pdel="' + p.id + '">删</span>' +
+        '</span>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function openProgForm(p){
+  editingId = p ? p.id : null;
+  $("progLabel").value = p ? p.label : "";
+  $("progStart").value = p ? p.start : todayStr();
+  $("progEnd").value = p ? p.end : "";
+  $("progFormHint").textContent = p ? "（正在修改）" : "";
+  $("progForm").style.display = "block";
+  $("progLabel").focus();
+}
+
+$("progAddBtn").onclick = function(){
+  openProgForm(null);
+};
+
+$("progCancel").onclick = function(){
+  $("progForm").style.display = "none";
+  editingId = null;
+};
+
+$("progSave").onclick = function(){
+  var label = ($("progLabel").value || "").trim();
+  var st = $("progStart").value;
+  var en = $("progEnd").value;
+  if(!label){ $("progFormHint").textContent = "给它起个名字。"; return; }
+  if(!st || !en){ $("progFormHint").textContent = "起止日期都要填。"; return; }
+  if(en <= st){ $("progFormHint").textContent = "结束日期要晚于开始日期。"; return; }
+
+  var list = loadProgs();
+  if(editingId){
+    list = list.map(function(x){
+      return x.id === editingId ? { id: x.id, label: label, start: st, end: en } : x;
+    });
+  }else{
+    list.push({ id: "p" + Date.now(), label: label, start: st, end: en });
+  }
+  saveProgs(list);
+  editingId = null;
+  $("progForm").style.display = "none";
+  $("progFormHint").textContent = "";
+  renderProgs();
+  $("status").textContent = "进度已保存。";
+};
+
+$("progList").addEventListener("click", function(e){
+  var editId = e.target.getAttribute("data-pedit");
+  var delId = e.target.getAttribute("data-pdel");
+
+  if(editId){
+    var p = loadProgs().find(function(x){ return x.id === editId; });
+    if(p) openProgForm(p);
+    return;
+  }
+  if(delId){
+    if(!confirm("删掉这条进度？")) return;
+    saveProgs(loadProgs().filter(function(x){ return x.id !== delId; }));
+    renderProgs();
+  }
+});
+
+renderProgs();
 
 /* 微信/QQ 内置浏览器提示：在这里写的内容可能存不住 */
 (function(){
