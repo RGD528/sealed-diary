@@ -174,7 +174,7 @@ window.addEventListener("error", function(ev){
     <div id="rollList"></div>
     <div class="row" style="margin-top:10px">
       <button id="rollCopy" class="ghost tiny">复制今日完成情况</button>
-      <span class="hint" style="margin:0">粘给知夏，她能陪你复盘</span>
+      <span class="hint" style="margin:0">粘给安夏，她能陪你复盘</span>
     </div>
   </div>
 
@@ -265,7 +265,7 @@ window.addEventListener("error", function(ev){
   </div>
 
   <div class="lead" style="text-align:center;font-size:11px;margin-top:4px">
-    v17 · 步骤与想法 · 批量导入 · 进度条
+    v19 · 步骤与想法 · 批量导入 · 进度条
   </div>
 </div>
 
@@ -786,7 +786,7 @@ $("rollCopy").onclick = function(){
   var text = lines.join("\n");
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(function(){
-      $("status").textContent = "已复制，粘到和知夏的对话里就行。";
+      $("status").textContent = "已复制，粘到和安夏的对话里就行。";
     }, function(){
       fallbackCopy(text);
     });
