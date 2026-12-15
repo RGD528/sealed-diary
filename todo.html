@@ -449,6 +449,18 @@ window.addEventListener("error", function(ev){
     #termPanel { top: 52px; }
   }
 </style>
+<style>
+  /* ===== 标题积雪（冬季） ===== */
+  html[data-season="winter"] h1 { position: relative; display: inline-block; }
+  html[data-season="winter"] h1::after {
+    content: "";
+    position: absolute;
+    left: -6px; right: -6px; top: -15px; height: 18px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30' preserveAspectRatio='none'><path d='M0 24 L0 15 C6 8 13 8 17 12 C23 4 33 4 39 10 C45 2 59 2 65 9 C71 2 83 3 87 10 C95 4 107 6 113 13 L120 15 L120 24 L110 23 L108 29 L104 23 C90 21 70 24 55 23 L52 28 L49 22 C30 22 12 24 0 24 Z' fill='%23ffffff'/><path d='M0 24 L120 24 L120 26 L0 26 Z' fill='%23dbe9ff' opacity='.75'/></svg>") center / 100% 100% no-repeat;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(120,150,200,.35));
+  }
+</style>
 </head>
 <body>
 <div id="wxTip" style="display:none;position:sticky;top:0;z-index:100;background:#FFF4E5;border:1px solid #F2D3A0;border-radius:4px;padding:14px 14px 16px;margin:0 0 12px;color:#8A5A1A;font-size:13px;line-height:1.9">
@@ -561,7 +573,7 @@ window.addEventListener("error", function(ev){
   </div>
 
   <div class="lead" style="text-align:center;font-size:11px;margin-top:4px">
-    v29 · 步骤与想法 · 批量导入 · 进度条</div>
+    v33 · 步骤与想法 · 批量导入 · 进度条</div>
 </div>
 
 <script>
@@ -1612,6 +1624,7 @@ renderProgs();
   panel.querySelector('.tp-auto').addEventListener('click', function () { applyPreview(null); });
 
   function updateUI() {
+    document.documentElement.setAttribute("data-season", seasonOf(curIdx));
     if (previewIdx === null) {
       bMain.textContent = cur.name + ' · ' + seasonName(seasonOf(cur.idx));
       bSub.textContent = '距' + nxt.name + ' ' + daysToNext + ' 天';
@@ -1688,7 +1701,7 @@ renderProgs();
       c: pick(COLORS[season] || COLORS.winter),
       k: Math.random()
     };
-    p.r = season === 'winter' ? rnd(1.6, 4.2)
+    p.r = season === 'winter' ? rnd(1.4, 5.2)
         : season === 'spring' ? rnd(3, 8)
         : season === 'summer' ? rnd(2, 5.5)
         : rnd(3.5, 9);
@@ -1696,7 +1709,7 @@ renderProgs();
   }
 
   function initParts() {
-    var N = season === 'winter' ? 70 : season === 'spring' ? 50
+    var N = season === 'winter' ? 82 : season === 'spring' ? 50
           : season === 'summer' ? 42 : 65;
     parts = [];
     for (var j = 0; j < N; j++) parts.push(makeP(true));
@@ -1746,18 +1759,52 @@ renderProgs();
     ctx.restore();
   }
 
+  function drawSnowflake(p) {
+    var r = p.r * 1.25;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var a0 = Math.PI / 3 * i - Math.PI / 2;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+      ctx.moveTo(Math.cos(a0) * r * 0.55, Math.sin(a0) * r * 0.55);
+      ctx.lineTo(Math.cos(a0 + 0.55) * r * 0.8, Math.sin(a0 + 0.55) * r * 0.8);
+      ctx.moveTo(Math.cos(a0) * r * 0.55, Math.sin(a0) * r * 0.55);
+      ctx.lineTo(Math.cos(a0 - 0.55) * r * 0.8, Math.sin(a0 - 0.55) * r * 0.8);
+    }
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(0.5, r * 0.5);
+    ctx.strokeStyle = "rgba(120,150,205," + (p.a * 0.30) + ")";
+    ctx.stroke();
+    ctx.lineWidth = Math.max(0.35, r * 0.22);
+    ctx.strokeStyle = "rgba(255,255,255," + (p.a * 0.95) + ")";
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function loop(t) {
     ctx.clearRect(0, 0, W, H);
     var s = season;
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
       if (s === 'winter') {
-        p.y += p.s * 1.6;
-        p.x += Math.sin(t / 900 + p.ph) * 0.9 - 0.35;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, 6.283);
-        ctx.fillStyle = hexy(p.c, p.a * 0.85);
-        ctx.fill();
+        var depth = p.r / 5.0;
+        p.y += p.s * (0.7 + depth * 1.9);
+        p.x += Math.sin(t / 1200 + p.ph) * (0.5 + depth * 0.9) - (0.15 + depth * 0.35);
+        p.rot += p.vr * 0.5;
+        if (p.k < 0.38) {
+          var gg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.7);
+          gg.addColorStop(0, "rgba(255,255,255," + (p.a * 0.95) + ")");
+          gg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 1.7, 0, 6.283);
+          ctx.fill();
+        } else {
+          drawSnowflake(p);
+        }
       } else if (s === 'spring') {
         p.y += p.s * 0.85;
         p.x += Math.sin(t / 1100 + p.ph) * 1.4 + 0.45;
@@ -1803,7 +1850,85 @@ renderProgs();
   if (reduce) return;
   requestAnimationFrame(loop);
 })();
-</script></script>
+</script>
+
+
+
+
+<script>
+/* ===== 打勾庆祝：一朵小烟花（克制） ===== */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+
+  var c = document.createElement("canvas");
+  c.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:95;";
+  document.body.appendChild(c);
+  var ctx = c.getContext("2d");
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    c.width = W * DPR; c.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  var COLORS = ["#7c5cff", "#ff4d9d", "#ffb347", "#2dd4bf", "#ffd166"];
+  var parts = [], raf = null, endAt = 0;
+
+  function burst(x, y) {
+    var n = 26;
+    for (var i = 0; i < n; i++) {
+      var a = Math.PI * 2 * i / n + Math.random() * 0.35;
+      var sp = 2 + Math.random() * 3.2;
+      parts.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 0.8,
+        life: 1,
+        decay: 0.014 + Math.random() * 0.012,
+        r: 1.4 + Math.random() * 1.8,
+        c: COLORS[i % COLORS.length]
+      });
+    }
+    endAt = performance.now() + 900;
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.x += p.vx; p.y += p.vy;
+      p.vy += 0.05; p.vx *= 0.985; p.vy *= 0.985;
+      p.life -= p.decay;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (parts.length && performance.now() < endAt) {
+      raf = requestAnimationFrame(loop);
+    } else {
+      ctx.clearRect(0, 0, W, H);
+      raf = null;
+    }
+  }
+
+  /* 捕获阶段监听，早于重绘，坐标更稳 */
+  document.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (t && t.matches && t.matches("input[data-done]") && t.checked) {
+      var r = t.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2);
+    }
+  }, true);
+})();
+</script>
 
 </body>
 </html>

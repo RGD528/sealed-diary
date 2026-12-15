@@ -42,18 +42,26 @@
   .big .lbl{font-size:13px; color:var(--sub)}
 
   /* 限额行 */
-  .lim{margin-top:12px}
-  .lim .head{display:flex; justify-content:space-between; font-size:13px; color:var(--sub)}
-  .lim .head b{color:var(--ink)}
+  .lim{margin-top:12px; padding:8px 10px 8px 12px;
+    border-left:3px solid rgba(140,120,90,.28); background:rgba(0,0,0,.02); border-radius:6px}
+  .lim .head{display:flex; justify-content:space-between; font-size:13.5px; color:#1c1c1c; font-weight:700; letter-spacing:.2px}
+  .lim .head span{color:#1c1c1c}
+  .lim .head b{color:#1c1c1c; font-weight:800}
   .track{
     height:9px; background:#eee8dd; border-radius:5px; overflow:hidden; margin-top:5px;
   }
   .track > i{display:block; height:100%; background:var(--accent); transition:width .2s}
   .track.warn > i{background:var(--warn)}
   .track.over > i{background:var(--danger)}
-  .lim .foot{font-size:12px; color:var(--sub); margin-top:4px}
-  .lim .foot.over{color:var(--danger); font-weight:bold}
-  .lim .foot.near{color:var(--warn)}
+  .lim .foot{font-size:12.5px; color:#1c1c1c; margin-top:4px; font-weight:700}
+  .lim .foot.over{color:#b3261e; font-weight:800}
+  .lim .foot.near{color:#a66a00}
+  .lim.over{background:rgba(179,38,30,.06); border-left-color:#b3261e}
+  .lim.over .head, .lim.over .head span, .lim.over .head b,
+  .lim.over .foot { color:#b3261e; }
+  .lim.near{background:rgba(201,138,0,.06); border-left-color:#c98a00}
+  .lim.near .head, .lim.near .head span, .lim.near .head b,
+  .lim.near .foot { color:#a66a00; }
 
   .warnbar{
     background:#fdecec; border:1px solid #f0c0c0; color:var(--danger);
@@ -449,6 +457,18 @@ window.addEventListener("error", function(ev){
   }
   #settingsBox[open] > summary { margin-bottom: 10px; }
 </style>
+<style>
+  /* ===== 标题积雪（冬季） ===== */
+  html[data-season="winter"] h1 { position: relative; display: inline-block; }
+  html[data-season="winter"] h1::after {
+    content: "";
+    position: absolute;
+    left: -6px; right: -6px; top: -15px; height: 18px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30' preserveAspectRatio='none'><path d='M0 24 L0 15 C6 8 13 8 17 12 C23 4 33 4 39 10 C45 2 59 2 65 9 C71 2 83 3 87 10 C95 4 107 6 113 13 L120 15 L120 24 L110 23 L108 29 L104 23 C90 21 70 24 55 23 L52 28 L49 22 C30 22 12 24 0 24 Z' fill='%23ffffff'/><path d='M0 24 L120 24 L120 26 L0 26 Z' fill='%23dbe9ff' opacity='.75'/></svg>") center / 100% 100% no-repeat;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(120,150,200,.35));
+  }
+</style>
 </head>
 <body>
 <div id="errbar" style="display:none;position:sticky;top:0;z-index:99;background:#fdecec;color:#a33;border:1px solid #f0c0c0;border-radius:4px;padding:10px 12px;font-size:13px;margin-bottom:10px"></div>
@@ -528,18 +548,18 @@ window.addEventListener("error", function(ev){
           <li>我 → 服务 → 钱包 → 账单</li>
           <li>点右上角「常见问题」→「下载账单」</li>
           <li>用途选「用于个人对账」，选好时间范围</li>
-          <li>填邮箱、验证支付密码，等邮件</li>
-          <li>邮件里的 zip 直接传到上面（解压密码就在邮件里）</li>
+          <li>按页面提示验证（如果让你填邮箱就填，没提就等 APP 里的消息）</li>
+          <li>拿到 zip 后传到上面（解压密码也在收到的消息里）</li>
         </ol>
         <b>支付宝</b>
         <ol>
           <li>我的 → 账单</li>
           <li>点右上角「···」→「开具交易流水证明」</li>
           <li>用途选「用于个人对账」（导出 Excel / CSV）</li>
-          <li>选时间范围、填邮箱、验证</li>
-          <li>邮件里的 zip / xlsx / csv 直接上传</li>
+          <li>选时间范围，按页面提示验证（若让填邮箱就填）</li>
+          <li>在邮件或 APP 消息里拿到 zip / xlsx / csv，直接上传</li>
         </ol>
-        <div class="hint">版本不同入口可能略有差异；找不到就在账单页搜「下载账单」。</div>
+        <div class="hint">不同版本入口略有差异；有的版本直接在 APP 里收账单，不用邮箱。找不到就在账单页搜「下载账单」。</div>
       </div>
     </details>
     <div class="hint" style="margin-top:6px">
@@ -613,7 +633,7 @@ window.addEventListener("error", function(ev){
   </div>
 
   <div class="lead" style="text-align:center;font-size:11px;margin-top:4px">
-    v25 · 支持手机端自动记账</div>
+    v31 · 支持手机端自动记账</div>
 </div>
 
 <button id="helpBtn" class="helpbtn" title="使用说明">?</button>
@@ -707,6 +727,7 @@ function monthList(all, m){ return all.filter(x => String(x.date).slice(0, 7) ==
 function buildLimit(key, label, spent, cap){
   const el = $(key);
   if(!cap || cap <= 0){
+    el.className = "lim";
     el.innerHTML =
       '<div class="head"><span>' + label + '</span><span>未设限额</span></div>' +
       '<div class="foot">已花 ' + money(spent) + '</div>';
@@ -716,6 +737,7 @@ function buildLimit(key, label, spent, cap){
   const left = cap - spent;
   const over = spent > cap;
   const near = !over && pct >= 80;
+  el.className = "lim" + (over ? " over" : near ? " near" : "");
   el.innerHTML =
     '<div class="head"><span>' + label + '</span><span><b>' + money(spent) +
       '</b> / ' + money(cap) + '</span></div>' +
@@ -1611,6 +1633,7 @@ if(!storageOk){
   panel.querySelector('.tp-auto').addEventListener('click', function () { applyPreview(null); });
 
   function updateUI() {
+    document.documentElement.setAttribute("data-season", seasonOf(curIdx));
     if (previewIdx === null) {
       bMain.textContent = cur.name + ' · ' + seasonName(seasonOf(cur.idx));
       bSub.textContent = '距' + nxt.name + ' ' + daysToNext + ' 天';
@@ -1687,7 +1710,7 @@ if(!storageOk){
       c: pick(COLORS[season] || COLORS.winter),
       k: Math.random()
     };
-    p.r = season === 'winter' ? rnd(1.6, 4.2)
+    p.r = season === 'winter' ? rnd(1.4, 5.2)
         : season === 'spring' ? rnd(3, 8)
         : season === 'summer' ? rnd(2, 5.5)
         : rnd(3.5, 9);
@@ -1695,7 +1718,7 @@ if(!storageOk){
   }
 
   function initParts() {
-    var N = season === 'winter' ? 70 : season === 'spring' ? 50
+    var N = season === 'winter' ? 82 : season === 'spring' ? 50
           : season === 'summer' ? 42 : 65;
     parts = [];
     for (var j = 0; j < N; j++) parts.push(makeP(true));
@@ -1745,18 +1768,52 @@ if(!storageOk){
     ctx.restore();
   }
 
+  function drawSnowflake(p) {
+    var r = p.r * 1.25;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var a0 = Math.PI / 3 * i - Math.PI / 2;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+      ctx.moveTo(Math.cos(a0) * r * 0.55, Math.sin(a0) * r * 0.55);
+      ctx.lineTo(Math.cos(a0 + 0.55) * r * 0.8, Math.sin(a0 + 0.55) * r * 0.8);
+      ctx.moveTo(Math.cos(a0) * r * 0.55, Math.sin(a0) * r * 0.55);
+      ctx.lineTo(Math.cos(a0 - 0.55) * r * 0.8, Math.sin(a0 - 0.55) * r * 0.8);
+    }
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(0.5, r * 0.5);
+    ctx.strokeStyle = "rgba(120,150,205," + (p.a * 0.30) + ")";
+    ctx.stroke();
+    ctx.lineWidth = Math.max(0.35, r * 0.22);
+    ctx.strokeStyle = "rgba(255,255,255," + (p.a * 0.95) + ")";
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function loop(t) {
     ctx.clearRect(0, 0, W, H);
     var s = season;
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
       if (s === 'winter') {
-        p.y += p.s * 1.6;
-        p.x += Math.sin(t / 900 + p.ph) * 0.9 - 0.35;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, 6.283);
-        ctx.fillStyle = hexy(p.c, p.a * 0.85);
-        ctx.fill();
+        var depth = p.r / 5.0;
+        p.y += p.s * (0.7 + depth * 1.9);
+        p.x += Math.sin(t / 1200 + p.ph) * (0.5 + depth * 0.9) - (0.15 + depth * 0.35);
+        p.rot += p.vr * 0.5;
+        if (p.k < 0.38) {
+          var gg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.7);
+          gg.addColorStop(0, "rgba(255,255,255," + (p.a * 0.95) + ")");
+          gg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 1.7, 0, 6.283);
+          ctx.fill();
+        } else {
+          drawSnowflake(p);
+        }
       } else if (s === 'spring') {
         p.y += p.s * 0.85;
         p.x += Math.sin(t / 1100 + p.ph) * 1.4 + 0.45;
@@ -1864,6 +1921,8 @@ if(!storageOk){
   if (sb) sb.addEventListener("click", function () { setTimeout(refreshLim, 60); });
 })();
 </script>
+
+
 
 </body>
 </html>
